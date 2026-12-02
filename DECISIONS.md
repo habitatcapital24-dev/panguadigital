@@ -89,3 +89,33 @@ firmado + conciliación). La interfaz nunca pide datos de tarjeta ni cuenta.
 **Decisión.** Además de verificar el JWT, cada request comprueba que la cuenta siga `activa` y toma los
 roles actuales desde la BD. Suspender una cuenta o retirar un rol surte efecto inmediato.
 **Contexto.** Detectado en pruebas: tras reiniciar la base, un token antiguo seguía "abriendo" sesión.
+
+## ADR-014 · Competencia del funcionario verificada en la base (Fase 3)
+**Decisión.** `app.puede_gestionar(expediente)` (mismo municipio + asignado, o `ver_todos`, o
+`ver_departamento` del propio departamento) se exige en `cambiar_estado`, toma, revisión documental,
+observaciones y emisión. Tener el permiso genérico (p. ej. `expedientes.revisar`) ya no basta para
+actuar sobre expedientes de otro departamento. Se mantiene la prohibición de resolver trámites propios.
+
+## ADR-015 · Documentos PDF con pdf-lib, QR vectorial y sin firma simulada
+**Decisión.** `pdf-lib` (JS puro, sin binarios) y QR dibujado como vectores con `qrcode`. El PDF se
+genera bajo demanda desde una instantánea inmutable (`certificados.datos` + huella SHA-256). Todos
+llevan la leyenda DOCUMENTO DEMOSTRATIVO — SIN VALIDEZ LEGAL, marca de agua y la declaración expresa
+de que NO están firmados. `ProveedorFirma` es el punto de integración futura (PAdES con proveedor
+acreditado). La verificación pública no expone datos personales.
+
+## ADR-016 · Indicadores agregados mediante función `security definer`
+**Contexto.** Con RLS, Finanzas o la Dirección verían conteos parciales.
+**Decisión.** `app.indicadores()` calcula agregados de todo el municipio solo si el usuario tiene
+`reportes.ver`, y devuelve exclusivamente cifras agregadas (sin identificadores ni datos personales).
+Las exportaciones de detalle (CSV) sí pasan por RLS.
+
+## ADR-017 · Histórico ficticio determinístico para la demostración
+**Decisión.** `seed-historico.ts` genera ~12 meses de actividad (40 ciudadanos, ~320 expedientes,
+pagos, certificados y encuestas) con un PRNG de semilla fija y fechas relativas a la siembra. Solo en
+desarrollo (`SEED_HISTORICO=0` lo desactiva); las pruebas usan la base mínima para tener conteos exactos.
+
+## ADR-018 · Reglas descubiertas en la verificación de la Fase 3
+1. **Pago antes de aprobar** (migración 0005): trigger que impide aprobar un trámite con valor sin pago aprobado.
+2. **Visibilidad de pagos para quien tramita** (migración 0006): el funcionario ve los pagos de los
+   expedientes que ya puede ver; no ve pagos de impuestos ni de otros trámites.
+Se agregaron como migraciones nuevas (no editando las aplicadas), como ocurriría en producción.

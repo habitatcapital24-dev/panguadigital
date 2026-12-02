@@ -61,7 +61,10 @@ export async function detalleExpediente(s: Sesion, id: string) {
       `select p.id, p.monto::text, p.estado, p.referencia, p.pagado_at, c.numero as comprobante
          from pagos p left join comprobantes c on c.pago_id = p.id where p.expediente_id = $1 order by p.created_at`, [id])).rows;
     const predios = await prediosSeleccionables(tx);
-    return { ...e, campos, requisitos, tasas, documentos, eventos, observaciones, pagos, predios };
+    const certificados = (await tx.query<{ codigo_unico: string; tipo: string; estado: string; emitido_at: string }>(
+      "select codigo_unico, tipo, estado, emitido_at from certificados where expediente_id = $1 order by emitido_at desc", [id])).rows;
+    const encuesta = (await tx.query<{ puntuacion: number }>("select puntuacion from encuestas_satisfaccion where expediente_id = $1", [id])).rows[0] ?? null;
+    return { ...e, campos, requisitos, tasas, documentos, eventos, observaciones, pagos, predios, certificados, encuesta };
   });
 }
 

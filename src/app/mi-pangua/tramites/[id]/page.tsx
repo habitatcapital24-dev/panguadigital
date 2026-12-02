@@ -13,6 +13,8 @@ import { CargaDocumento } from "@/components/mi-pangua/carga-documento";
 import { FormularioSubsanacion } from "@/components/mi-pangua/formulario-subsanacion";
 import { BotonPagar } from "@/components/mi-pangua/boton-pagar";
 import { BotonEnviar } from "@/components/mi-pangua/boton-enviar";
+import { EncuestaSatisfaccion } from "@/components/mi-pangua/encuesta-satisfaccion";
+import { TITULOS } from "@/server/documentos/pdf";
 import { formatoFecha, formatoTamano, formatoUSD } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Detalle del trámite" };
@@ -76,6 +78,32 @@ export default async function DetalleTramite({ params }: { params: Promise<{ id:
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 space-y-6">
+          {e.certificados.length > 0 && (
+            <Card className="border-institucional/40">
+              <CardHeader><CardTitle className="flex items-center gap-2"><FileText aria-hidden="true" className="size-5 text-institucional" /> Documento emitido</CardTitle></CardHeader>
+              <CardContent className="space-y-3">
+                {e.certificados.map((c) => (
+                  <div key={c.codigo_unico} className="flex flex-col gap-3 rounded-xl bg-institucional-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="font-semibold">{TITULOS[c.tipo] ?? c.tipo} <Badge tono={c.estado === "vigente" ? "verde" : "rojo"}>{c.estado}</Badge></p>
+                      <p className="text-sm text-noche-600">Código <span className="font-mono">{c.codigo_unico}</span> · {formatoFecha(c.emitido_at, true)}</p>
+                      <p className="text-xs text-noche-600">Documento demostrativo, sin validez legal. Incluye código QR de verificación.</p>
+                    </div>
+                    <div className="flex flex-wrap gap-3 text-sm">
+                      <a href={`/api/certificados/${c.codigo_unico}/pdf`} target="_blank" rel="noopener" className="inline-flex items-center gap-1 font-semibold text-institucional hover:underline"><Eye aria-hidden="true" className="size-4" />Ver PDF</a>
+                      <a href={`/api/certificados/${c.codigo_unico}/pdf?descargar=1`} className="inline-flex items-center gap-1 font-semibold text-institucional hover:underline"><Download aria-hidden="true" className="size-4" />Descargar</a>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+          {e.estado === "finalizado" && (
+            <Card>
+              <CardHeader><CardTitle>Tu opinión</CardTitle></CardHeader>
+              <CardContent>{e.encuesta ? <p className="text-sm">Calificaste este trámite con {e.encuesta.puntuacion} de 5. ¡Gracias!</p> : <EncuestaSatisfaccion expedienteId={e.id} />}</CardContent>
+            </Card>
+          )}
           {/* 1. Formulario */}
           {e.campos.length > 0 && (
             <Card>

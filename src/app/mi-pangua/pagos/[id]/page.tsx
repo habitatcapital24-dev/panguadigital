@@ -47,6 +47,7 @@ export default async function Comprobante({ params }: { params: Promise<{ id: st
       </article>
       <div className="mt-6 flex flex-wrap gap-3 print:hidden">
         <BotonImprimir />
+        <a href={`/api/comprobantes/${id}/pdf`} target="_blank" rel="noopener" className="inline-flex items-center px-3 text-sm font-semibold text-institucional hover:underline">Descargar PDF con QR</a>
         <Link href="/mi-pangua/pagos" className="inline-flex items-center px-3 text-sm font-semibold text-institucional hover:underline">Volver a Mis pagos</Link>
       </div>
     </div>

@@ -29,20 +29,24 @@ Leyenda: `[x]` hecho y verificado · `[~]` parcial · `[ ]` pendiente.
 - [ ] Historial registral autorizado y directorio comercial (pendientes, informativos por ahora)
 
 ## Fase 3 — Panel municipal
-- [ ] Bandeja de expedientes, asignación, revisión documental
-- [ ] Observaciones y subsanación
-- [ ] Aprobación/rechazo motivado con separación de funciones
-- [ ] Generación PDF demostrativa con QR + página pública de verificación
-- [ ] Gestión de usuarios y configuración (requisitos, tasas, plazos)
-- [ ] Dashboard ejecutivo (Recharts) con filtros
-- [ ] Auditoría consultable y exportación de reportes (CSV)
+- [x] Bandeja por competencia (filtros, vencidos primero, paginación), toma y asignación
+- [x] Revisión documental (aceptar/observar) y observaciones notificadas
+- [x] Aprobación/negativa motivada; pago obligatorio antes de aprobar; sin autoaprobación
+- [x] PDF demostrativos con QR (permiso, certificados, resoluciones, comprobantes, reporte) + verificación pública
+- [x] Anulación de documentos visible en la verificación
+- [x] Gestión de roles y suspensión de cuentas (sin automodificación)
+- [x] Configuración de plazos, modalidad, requisitos y tasas, con auditoría automática del valor anterior
+- [x] Dashboard ejecutivo (Recharts + mapa por parroquia) con filtros de fecha, departamento, parroquia y servicio
+- [x] Auditoría consultable; exportación CSV (expedientes, auditoría) y PDF (resumen ejecutivo)
+- [x] Recaudación y conciliación de pagos (Finanzas); encuesta de satisfacción ciudadana
+- [ ] Alta de funcionarios por invitación con MFA
 
 ## Fase 4 — Integraciones demostrativas
 - [~] Asistente PANGUA IA (versión FAQ/RAG léxico con citas ya activa; falta proveedor LLM opcional)
-- [ ] Pagos simulados con conciliación
+- [x] Pagos simulados con conciliación (Fases 2–3)
 - [ ] Simulador de notificaciones (bandeja interna + "correo" y "WhatsApp" simulados)
-- [ ] Verificación de documentos por QR
-- [ ] Mapas catastrales con capas
+- [x] Verificación de documentos por QR (Fase 3)
+- [ ] Mapas catastrales con capas (vista de funcionario de todos los predios)
 
 ## Fase 5 — Calidad y despliegue
 - [~] Pruebas unitarias e integración (Vitest + RLS) — base creada

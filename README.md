@@ -21,7 +21,7 @@ migraciones de `supabase/migrations/` y se siembran los datos de demostración. 
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo en el puerto 3100 |
-| `npm test` | 60 pruebas Vitest (incluye seguridad RLS y motor de trámites sobre Postgres real en memoria) |
+| `npm test` | 84 pruebas Vitest (seguridad RLS, motor de trámites, panel municipal, PDF; Postgres real en memoria) |
 | `npm run typecheck` | Verificación de tipos TypeScript |
 | `npm run build` | Build de producción |
 | `npm run db:reset` | Borra la base local (detén antes el servidor); se resiembra al arrancar |
@@ -42,6 +42,19 @@ Contraseña común: `Demo.Pangua.2026` (definida en `src/server/db/seed-data.ts`
 | `ciudadano@demo.valleverde.test` | Otro municipio (ficticio) | Aislamiento multi-tenant |
 
 Consulta pública de estado (sin sesión): `PAN-2026-000001` / `DEMO2026`.
+
+En desarrollo se siembra además un **histórico ficticio** de ~12 meses (40 ciudadanos `ciudadano1NN@demo.pangua.test`,
+~320 expedientes, pagos, certificados y encuestas) para que el dashboard tenga datos. El primer arranque tarda ~20 s.
+`SEED_HISTORICO=0 npm run dev` (tras `npm run db:reset`) siembra solo los datos mínimos.
+
+## Recorrido de demostración (ciclo completo, ~5 min)
+
+1. **Ciudadana** (`ciudadana@`): Mi Pangua → trámite `PAN-2026-000002` (observado) → adjunta y envía la subsanación.
+2. **Planificación** (`planificacion@`): Bandeja → `PAN-2026-000002` → revisa documentos → *Solicitar pago*.
+3. **Ciudadana**: paga (simulado) → comprobante con QR.
+4. **Planificación**: *Aprobar* (solo aparece con el pago registrado) → *Emitir documento y archivar*.
+5. **Ciudadana**: descarga el permiso PDF y califica la atención. **Cualquiera**: `/verificar/<código>` o escanea el QR.
+6. **Administración** (`admin@`): Dashboard ejecutivo → la recaudación de hoy y los trámites reflejan lo anterior.
 
 ## Arquitectura
 

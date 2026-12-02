@@ -140,27 +140,3 @@ export async function resumenMiPangua(s: Sesion) {
     return { perfil, expedientes, predios, obligaciones, notificaciones };
   });
 }
-
-// ---------------------------------------------------------------- Panel municipal (RLS por permisos)
-
-export async function resumenPanel(s: Sesion) {
-  return withSession(claims(s), async (tx) => {
-    const funcionario = (await tx.query<{ cargo: string; departamento: string | null }>(
-      `select f.cargo, d.nombre as departamento from funcionarios f left join departamentos d on d.id = f.departamento_id where f.usuario_id = auth.uid()`)).rows[0];
-    const bandeja = (await tx.query<{ id: string; numero: string; estado: string; estado_nombre: string; tramite: string; departamento: string | null; asignado: string | null; fecha_envio: string | null; fecha_limite: string | null }>(
-      `select e.id, e.numero, e.estado, s.nombre as estado_nombre, t.nombre as tramite, d.nombre as departamento,
-              case when a.id is null then null else a.nombres || ' ' || a.apellidos end as asignado, e.fecha_envio, e.fecha_limite::text as fecha_limite
-         from expedientes e
-         join tipos_tramite t on t.id = e.tipo_tramite_id
-         join estados_tramite s on s.codigo = e.estado
-         left join departamentos d on d.id = e.departamento_id
-         left join usuarios a on a.id = e.asignado_a
-        where e.numero is not null
-        order by e.fecha_envio desc nulls last limit 50`)).rows;
-    const auditoria = (await tx.query<{ accion: string; entidad: string; created_at: string; usuario: string | null }>(
-      `select au.accion, au.entidad, au.created_at, u.email as usuario
-         from auditoria au left join usuarios u on u.id = au.usuario_id
-        order by au.id desc limit 8`)).rows;
-    return { funcionario, bandeja, auditoria };
-  });
-}

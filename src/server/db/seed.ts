@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import type { PGlite, Transaction } from "@electric-sql/pglite";
 import { PERMISOS, ROLES, type Rol } from "@/lib/auth/permissions";
 import { cedulaFicticia } from "@/lib/validation/cedula";
+import { sembrarHistorico } from "./seed-historico";
 import {
   DEMO_PASSWORD, DEPARTAMENTOS, clasificarRequisito, FAQS, ID, MODULOS, NOTICIAS, PARROQUIAS, PREDIOS, TRAMITES, poligonoDemo, uid,
 } from "./seed-data";
@@ -59,7 +60,7 @@ const USUARIOS_VALLE: UsuarioSeed[] = [
   { n: 51, email: "catastro@demo.valleverde.test", nombres: "Víctor", apellidos: "Catastro Valle", rol: "catastro", depto: "DCAT", cargo: "Técnico de catastro" },
 ];
 
-export async function sembrar(db: PGlite): Promise<void> {
+export async function sembrar(db: PGlite, opciones: { historico?: boolean } = {}): Promise<void> {
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
   await db.transaction(async (tx) => {
     await sembrarCatalogosGlobales(tx);
@@ -80,6 +81,7 @@ export async function sembrar(db: PGlite): Promise<void> {
 
     await sembrarCatastro(tx);
     await sembrarExpedientes(tx);
+    if (opciones.historico) await sembrarHistorico(tx, hash);
   });
 }
 

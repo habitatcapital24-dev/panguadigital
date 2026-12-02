@@ -238,3 +238,21 @@ export async function actualizarPerfil(_prev: Resultado, form: FormData): Promis
   revalidatePath("/mi-pangua/perfil");
   return { ok: true, mensaje: "Datos actualizados." };
 }
+
+// ------------------------------------------------------------------ Satisfacción ciudadana
+
+export async function calificarTramite(_prev: Resultado, form: FormData): Promise<Resultado> {
+  const s = await requerirSesion();
+  const d = z.object({ expedienteId: z.string().uuid(), puntuacion: z.coerce.number().int().min(1).max(5), comentario: z.string().trim().max(1000) })
+    .safeParse({ expedienteId: form.get("expedienteId"), puntuacion: form.get("puntuacion"), comentario: form.get("comentario") ?? "" });
+  if (!d.success) return { error: "Elige una calificación de 1 a 5." };
+  try {
+    await withSession(claims(s), (tx) => tx.query(
+      "insert into encuestas_satisfaccion (municipio_id, expediente_id, usuario_id, puntuacion, comentario) values (app.municipio_actual(), $1, auth.uid(), $2, nullif($3, ''))",
+      [d.data.expedienteId, d.data.puntuacion, d.data.comentario]));
+  } catch (e) {
+    return { error: /unique|duplicate/.test(String(e)) ? "Ya calificaste este trámite." : mensajeError(e) };
+  }
+  revalidatePath(rutaExpediente(d.data.expedienteId));
+  return { ok: true, mensaje: "¡Gracias! Tu opinión ayuda a mejorar el servicio." };
+}

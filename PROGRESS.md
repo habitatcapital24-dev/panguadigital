@@ -1,5 +1,47 @@
 # PROGRESS — Registro de avances
 
+## 2026-12-02 · Fase 3: Panel municipal — COMPLETADA (rama `fase-3`, sobre `fase-2`)
+
+### Ciclo completo verificado en el navegador (criterios de aceptación del proyecto)
+| Paso | Actor | Resultado |
+|---|---|---|
+| Subsanación con documento | Ciudadana | `PAN-2026-000002` observado → en revisión |
+| Revisión, solicitud de pago | Planificación | Bandeja por competencia; *Aprobar* oculto sin pago; → pendiente de pago |
+| Pago simulado | Ciudadana | Comprobante `CMP-2026-000254` (numeración continua tras el histórico) + PDF con QR |
+| Aprobación y emisión | Planificación | → aprobado → permiso `PGD-85A2DA1C5F` emitido → finalizado |
+| Verificación QR | Público | `/verificar/PGD-85A2DA1C5F`: "registrado y vigente", sin datos personales |
+| Dashboard | Administración | "Recaudado hoy $45,00" refleja el pago; series, mapa por parroquia y filtros |
+| Descarga y calificación | Ciudadana | Descarga el PDF de su permiso (200) y califica 5/5 |
+| Exportaciones | Administración | CSV de expedientes y PDF de resumen (200); CSV de auditoría negado sin permiso (403) |
+
+### Implementado
+- Migraciones **0004** (competencia, acciones del funcionario, emisión/anulación, conciliación, roles y cuentas,
+  auditoría automática de configuración, encuestas, indicadores, registro de proyectos de inversión, verificación de
+  comprobantes), **0005** (pago antes de aprobar) y **0006** (pagos visibles para quien tramita).
+- Panel: bandeja, expediente con acciones según permisos, dashboard ejecutivo, recaudación, usuarios y roles,
+  configuración de trámites, auditoría. Navegación filtrada por permisos.
+- PDF (pdf-lib + QR vectorial): permiso, certificados, resoluciones, comprobantes y reporte ejecutivo; adaptador de firma (sin firma).
+- Histórico ficticio determinístico para el dashboard (solo desarrollo).
+
+### Resultados de pruebas (ejecución real)
+- `npm test`: **84/84** (permisos 12 · RLS 21 · motor 17 · unidades F2 10 · panel municipal 18 · documentos F3 6).
+- `npm run typecheck`: sin errores. `npm run build`: exitoso (dashboard 248 kB por Recharts; resto ≈106–115 kB).
+
+### Errores encontrados y corregidos durante la verificación
+1. Un funcionario con `expedientes.revisar` de otro departamento podía mover expedientes ajenos → `app.puede_gestionar` en `cambiar_estado` (ADR-014).
+2. Se podía aprobar un trámite con valor sin pago → trigger (0005) + botón oculto.
+3. Quien aprueba no veía el pago (solo Finanzas) → política de visibilidad (0006).
+4. Límite de 2 años del dashboard calculaba 732 días por mezcla UTC/hora local → aritmética UTC.
+
+### No verificado / limitaciones
+- **Diseño visual del PDF no inspeccionado**: no hay rasterizador de PDF en este equipo; se validó estructura
+  (PDF válido, páginas, metadatos) y respuesta 200 del endpoint real. Revisar visualmente abriendo un PDF.
+- El navegador integrado trata los PDF como descarga (muestra diálogo de guardado).
+- El CSV de expedientes no muestra parroquia a roles sin `catastro.ver` (efecto de RLS, intencional).
+- La línea de tiempo del ciudadano ordena por etapas configuradas, no estrictamente por fecha.
+- Un error transitorio de `next dev` ("Unexpected end of JSON input") apareció una vez al arrancar; no se reprodujo.
+- Pendiente: alta de funcionarios por invitación con MFA; simulador de correo/WhatsApp (Fase 4); E2E Playwright (Fase 5).
+
 ## 2026-12-02 · Fase 2: Portal ciudadano — COMPLETADA (rama `fase-2`)
 
 ### Implementado y verificado

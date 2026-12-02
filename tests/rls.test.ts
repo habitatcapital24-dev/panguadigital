@@ -135,6 +135,10 @@ describe("Permisos granulares y separación de funciones", () => {
 
   it("planificación aprueba; quedan evento, auditoría y notificación", async () => {
     const id = await idDe("PAN-2026-000002");
+    // sin pago la aprobación está bloqueada; se solicita el pago y la ciudadana paga
+    await expect(withSession(como(PLANIF), (tx) => tx.query("select app.cambiar_estado($1, 'aprobado')", [id]), db)).rejects.toThrow(/pago_requerido_para_aprobar/);
+    await withSession(como(PLANIF), (tx) => tx.query("select app.cambiar_estado($1, 'pendiente_pago')", [id]), db);
+    await withSession(como(MARIA), (tx) => tx.query("select app.pagar_expediente_simulado($1)", [id]), db);
     const r = await withSession(como(PLANIF), (tx) => tx.query<{ e: string }>("select app.cambiar_estado($1, 'aprobado', 'Cumple') as e", [id]), db);
     expect(r.rows[0].e).toBe("aprobado");
     const ev = await db.query<{ hacia_estado: string; actor_id: string }>(
