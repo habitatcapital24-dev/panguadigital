@@ -46,7 +46,9 @@ export async function bandeja(s: Sesion, f: FiltrosBandeja) {
       "select estado, count(*)::int n from expedientes where numero is not null group by estado")).rows;
     const tramites = (await tx.query<{ slug: string; nombre: string }>(
       "select slug, nombre from tipos_tramite where municipio_id = app.municipio_actual() and modalidad = 'en_linea' order by nombre")).rows;
-    return { total, filas, conteos, tramites, pagina, paginas: Math.max(1, Math.ceil(total / 25)) };
+    const avisos = (await tx.query<{ id: string; titulo: string; cuerpo: string; created_at: string; expediente_id: string | null }>(
+      "select id, titulo, cuerpo, created_at, expediente_id from notificaciones where usuario_id = auth.uid() and leida_at is null order by created_at desc limit 6")).rows;
+    return { total, filas, conteos, tramites, avisos, pagina, paginas: Math.max(1, Math.ceil(total / 25)) };
   });
 }
 
@@ -233,5 +235,35 @@ export async function auditoriaPanel(s: Sesion, f: { accion?: string; desde?: st
     const acciones = (await tx.query<{ accion: string; n: number }>(
       "select split_part(accion, '.', 1) accion, count(*)::int n from auditoria group by 1 order by 2 desc")).rows;
     return { filas, acciones, pagina };
+  });
+}
+
+// ------------------------------------------------------------------ Mapa catastral (funcionarios con catastro.ver)
+
+export type PredioCatastro = {
+  id: string; clave_catastral: string; direccion: string | null; parroquia: string; zona: string; uso_suelo: string;
+  area_terreno_m2: number; area_construccion_m2: number; centro_lat: number; centro_lng: number;
+  geometria: { type: "Polygon"; coordinates: number[][][] } | null; avaluo: number | null; titular: string | null;
+  activos: number; deuda: number | null;
+};
+
+export async function mapaCatastral(s: Sesion) {
+  const verDeuda = permisosDe(s.roles).has("finanzas.ver");
+  return withSession(claims(s), async (tx) => {
+    // Cada columna sale de tablas protegidas por RLS: lo que el rol no puede ver queda en null/0.
+    const predios = (await tx.query<PredioCatastro>(
+      `select p.id, p.clave_catastral, p.direccion, pa.nombre parroquia, p.zona, p.uso_suelo,
+              p.area_terreno_m2::float8 area_terreno_m2, p.area_construccion_m2::float8 area_construccion_m2,
+              p.centro_lat::float8 centro_lat, p.centro_lng::float8 centro_lng, p.geometria,
+              (select a.valor_total::float8 from avaluos a where a.predio_id = p.id order by a.anio desc limit 1) avaluo,
+              (select t.titular_nombre from titularidades t where t.predio_id = p.id and t.hasta is null limit 1) titular,
+              (select count(*)::int from expedientes e where e.predio_id = p.id
+                 and e.estado in ('recibido','en_revision','observado','pendiente_subsanacion','pendiente_pago')) activos,
+              ${verDeuda ? "(select coalesce(sum(o.monto), 0)::float8 from obligaciones_tributarias o where o.predio_id = p.id and o.estado in ('pendiente','vencida'))" : "null::float8"} deuda
+         from predios p join parroquias pa on pa.id = p.parroquia_id
+        order by p.clave_catastral`)).rows;
+    const parroquias = (await tx.query<{ nombre: string; lat: number; lng: number; tipo: string }>(
+      "select nombre, centro_lat::float8 lat, centro_lng::float8 lng, tipo from parroquias where municipio_id = app.municipio_actual()")).rows;
+    return { predios, parroquias, verDeuda };
   });
 }

@@ -1,5 +1,34 @@
 # PROGRESS — Registro de avances
 
+## 2026-12-02 · Fase 4: Integraciones demostrativas — COMPLETADA (rama `fase-4`; `master` = Fase 3)
+
+### Implementado y verificado
+| Área | Detalle | Verificación |
+|---|---|---|
+| Notificaciones salientes | Migración 0007: cola por preferencia (correo por defecto, WhatsApp con consentimiento), despachador, simuladores de canal, simulador en el panel | Navegador ✅: pago solicitado → correo + WhatsApp de María "entregado (simulado)", destinos enmascarados |
+| Recordatorios | Vencimientos (≤15 días), subsanación (>5 días), pagos (>3 días), plazos internos al funcionario; deduplicados 7 días | Navegador ✅ (1 de pago, 2 de plazos) + pruebas de deduplicación |
+| Cron | `/api/cron/recordatorios` y `/notificaciones` con `Bearer CRON_SECRET`; deshabilitado sin secreto | `curl` → 401 sin secreto ✅ |
+| Preferencias | Perfil: opción de WhatsApp; Mi Pangua muestra por qué canales salió cada aviso | Navegador ✅ |
+| Avisos al funcionario | Tarjeta de avisos (plazos vencidos) en la bandeja | Prueba de BD ✅ |
+| Mapa catastral | `/admin/catastro`: capas uso de suelo (paleta validada), trámites activos, impuestos (solo Finanzas), cabeceras; búsqueda por clave; tabla equivalente | Navegador ✅ (46 predios, búsqueda y popup) |
+| PANGUA IA | `ProveedorIA` + `ProveedorAnthropic` (SDK oficial, opcional); modo extractivo por defecto | 9 pruebas con cliente sustituido ✅ — **sin prueba contra la API real** |
+| Registro de la Propiedad | `RegistroPropiedad` + simulador; tarjeta en expedientes registrales | Prueba unitaria ✅ — **no verificado en navegador** (el panel estaba en uso) |
+
+### Resultados de pruebas (ejecución real)
+- `npm test`: **104/104** (nuevas: notificaciones 10, asistente IA 9, integraciones 1).
+- `npm run typecheck`: sin errores. Build de producción: exitoso (compilado en `.next-build` con `NEXT_DIST_DIR`).
+
+### Errores encontrados y corregidos
+1. La lista del simulador de notificaciones salía vacía: el `join` con `notificaciones` filtraba por RLS los avisos
+   ajenos → `left join` (el tipo de avisos ajenos no se revela) + prueba de regresión.
+2. Una prueba de recordatorios esperaba un aviso que ya había sido deduplicado (error de la prueba, no del código).
+
+### Limitaciones
+- El proveedor de IA no se probó contra la API real (requiere credenciales y autoriza costos por uso).
+- Correo y WhatsApp reales no existen: requieren proveedor autorizado, dominio verificado / plantillas aprobadas y consentimiento.
+- En el mapa, "trámites activos" cuenta solo los expedientes visibles para el rol (RLS).
+- `@anthropic-ai/sdk` obligó a actualizar `zod` a 3.25.
+
 ## 2026-12-02 · Fase 3: Panel municipal — COMPLETADA (rama `fase-3`, sobre `fase-2`)
 
 ### Ciclo completo verificado en el navegador (criterios de aceptación del proyecto)

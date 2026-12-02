@@ -42,11 +42,14 @@ Leyenda: `[x]` hecho y verificado · `[~]` parcial · `[ ]` pendiente.
 - [ ] Alta de funcionarios por invitación con MFA
 
 ## Fase 4 — Integraciones demostrativas
-- [~] Asistente PANGUA IA (versión FAQ/RAG léxico con citas ya activa; falta proveedor LLM opcional)
+- [x] Asistente PANGUA IA: proveedor intercambiable (`ProveedorIA`), implementación con Claude (SDK oficial) opcional por entorno; modo extractivo por defecto
+- [~] Prueba del proveedor de IA contra la API real (pendiente: requiere credenciales y autorización de costos)
 - [x] Pagos simulados con conciliación (Fases 2–3)
-- [ ] Simulador de notificaciones (bandeja interna + "correo" y "WhatsApp" simulados)
+- [x] Simulador de notificaciones: cola de correo y WhatsApp según preferencias, despachador con adaptadores simulados, vista en el panel
+- [x] Recordatorios automáticos (vencimientos, subsanación, pagos, plazos internos) con deduplicación y endpoint cron protegido
 - [x] Verificación de documentos por QR (Fase 3)
-- [ ] Mapas catastrales con capas (vista de funcionario de todos los predios)
+- [x] Mapa catastral del funcionario con capas (uso de suelo, trámites activos, impuestos, cabeceras) y búsqueda por clave
+- [x] Capa de integración del Registro de la Propiedad (interfaz + simulador; sin asumir API oficial)
 
 ## Fase 5 — Calidad y despliegue
 - [~] Pruebas unitarias e integración (Vitest + RLS) — base creada

@@ -12,15 +12,12 @@
  */
 import { tokens } from "@/lib/utils";
 import type { Sesion } from "@/lib/auth/session-token";
+import type { PGlite } from "@electric-sql/pglite";
 import { withAnon, withSession } from "@/server/db/session";
+import { proveedorConfigurado, type ProveedorIA } from "./proveedores";
 
 export type Fuente = { titulo: string; fuente: string; ruta: string | null };
-export type RespuestaIA = { texto: string; fuentes: Fuente[]; derivar: boolean; sugerencias?: { etiqueta: string; ruta: string }[] };
-
-export interface ProveedorIA {
-  /** Redacta una respuesta usando exclusivamente `contexto`. */
-  redactar(pregunta: string, contexto: { titulo: string; contenido: string }[]): Promise<string>;
-}
+export type RespuestaIA = { texto: string; fuentes: Fuente[]; derivar: boolean; sugerencias?: { etiqueta: string; ruta: string }[]; proveedor?: string };
 
 type Fragmento = { titulo: string; contenido: string; fuente: string; ruta: string | null; etiquetas: string[] };
 
@@ -40,7 +37,8 @@ function puntuar(pregunta: string[], f: Fragmento): number {
   return p;
 }
 
-export async function responder(municipioId: string, mensaje: string, sesion: Sesion | null): Promise<RespuestaIA> {
+export async function responder(municipioId: string, mensaje: string, sesion: Sesion | null,
+  opciones: { proveedor?: ProveedorIA | null; db?: PGlite } = {}): Promise<RespuestaIA> {
   const texto = mensaje.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
   if (PATRON_SALUDO.test(texto) && tokens(texto).length <= 2) {
@@ -70,7 +68,7 @@ export async function responder(municipioId: string, mensaje: string, sesion: Se
       (await tx.query<{ numero: string | null; tramite: string; estado: string }>(
         `select e.numero, t.nombre as tramite, s.nombre as estado from expedientes e
            join tipos_tramite t on t.id = e.tipo_tramite_id join estados_tramite s on s.codigo = e.estado
-          where e.solicitante_id = auth.uid() order by e.updated_at desc limit 5`)).rows);
+          where e.solicitante_id = auth.uid() order by e.updated_at desc limit 5`)).rows, opciones.db);
     if (!propios.length) return { texto: "No tienes trámites registrados todavía.", fuentes: [], derivar: false };
     return {
       texto: "Estos son tus trámites más recientes:\n" + propios.map((p) => `• ${p.numero ?? "Borrador"} — ${p.tramite}: ${p.estado}`).join("\n"),
@@ -85,13 +83,36 @@ export async function responder(municipioId: string, mensaje: string, sesion: Se
   }
 
   const base = await withAnon(async (tx) => (await tx.query<Fragmento>(
-    "select titulo, contenido, fuente, ruta, etiquetas from base_conocimiento where municipio_id = $1 and validado", [municipioId])).rows);
+    "select titulo, contenido, fuente, ruta, etiquetas from base_conocimiento where municipio_id = $1 and validado", [municipioId])).rows, opciones.db);
 
-  const ranking = base
+  const candidatos = base
     .map((f) => ({ f, p: puntuar(pregunta, f) }))
     .filter((x) => x.p >= UMBRAL)
-    .sort((a, b) => b.p - a.p)
-    .slice(0, 2);
+    .sort((a, b) => b.p - a.p);
+  const ranking = candidatos.slice(0, 2);
+
+  // Redacción con un proveedor de IA (si está configurado), siempre sobre fragmentos recuperados.
+  const proveedor = opciones.proveedor === undefined ? proveedorConfigurado() : opciones.proveedor;
+  if (proveedor && candidatos.length) {
+    const fragmentos = candidatos.slice(0, 4).map(({ f }, i) => ({ id: `F${i + 1}`, titulo: f.titulo, contenido: f.contenido, fuente: f.fuente, ruta: f.ruta }));
+    const r = await proveedor.redactar(mensaje.slice(0, 500), fragmentos);
+    if (r && !r.sabe) {
+      return {
+        texto: `${r.respuesta}\n\nTe recomiendo contactar a Atención Ciudadana o revisar el catálogo de servicios.`,
+        fuentes: [], derivar: true, proveedor: proveedor.nombre,
+        sugerencias: [{ etiqueta: "Ver servicios", ruta: "/servicios" }, { etiqueta: "Contacto", ruta: "/#contacto" }],
+      };
+    }
+    if (r) {
+      const usadas = fragmentos.filter((f) => r.fuentes.includes(f.id));
+      return {
+        texto: r.respuesta,
+        fuentes: usadas.map((f) => ({ titulo: f.titulo, fuente: f.fuente, ruta: f.ruta })),
+        derivar: false, proveedor: proveedor.nombre,
+      };
+    }
+    // r === null → se continúa con la respuesta extractiva
+  }
 
   if (!ranking.length) {
     return {

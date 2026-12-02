@@ -112,7 +112,23 @@ export default async function Bandeja({ searchParams }: { searchParams: Promise<
           </div>
         </div>
 
-        <aside>
+        <aside className="space-y-6">
+          {b.avisos.length > 0 && (
+            <Card className="border-amber-300">
+              <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle aria-hidden="true" className="size-5 text-amber-600" /> Avisos ({b.avisos.length})</CardTitle></CardHeader>
+              <CardContent>
+                <ul className="space-y-3 text-sm">
+                  {b.avisos.map((a) => (
+                    <li key={a.id}>
+                      <p className="font-semibold">{a.titulo}</p>
+                      <p className="text-noche-700">{a.cuerpo}</p>
+                      {a.expediente_id && <Link href={`/admin/expedientes/${a.expediente_id}`} className="enlace text-xs">Abrir expediente</Link>}
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
           <Card>
             <CardHeader><CardTitle className="flex items-center gap-2"><KeyRound aria-hidden="true" className="size-5 text-institucional" /> Tus permisos ({permisos.length})</CardTitle></CardHeader>
             <CardContent>

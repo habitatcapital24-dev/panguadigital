@@ -168,8 +168,10 @@ export async function misDocumentos(s: Sesion) {
 }
 
 export async function misNotificaciones(s: Sesion) {
-  return withSession(claims(s), async (tx) => (await tx.query<{ id: string; tipo: string; titulo: string; cuerpo: string; canal: string; created_at: string; leida_at: string | null; expediente_id: string | null }>(
-    "select id, tipo, titulo, cuerpo, canal, created_at, leida_at, expediente_id from notificaciones order by created_at desc limit 100")).rows);
+  return withSession(claims(s), async (tx) => (await tx.query<{ id: string; tipo: string; titulo: string; cuerpo: string; canal: string; created_at: string; leida_at: string | null; expediente_id: string | null; salidas: { canal: string; estado: string }[] }>(
+    `select n.id, n.tipo, n.titulo, n.cuerpo, n.canal, n.created_at, n.leida_at, n.expediente_id,
+            coalesce((select json_agg(json_build_object('canal', m.canal, 'estado', m.estado)) from mensajes_salientes m where m.notificacion_id = n.id), '[]') salidas
+       from notificaciones n order by n.created_at desc limit 100`)).rows);
 }
 
 export async function contarNoLeidas(s: Sesion) {
@@ -184,7 +186,7 @@ export async function miActividad(s: Sesion) {
 export async function miPerfil(s: Sesion) {
   return withSession(claims(s), async (tx) => {
     const perfil = (await tx.query<{ nombres: string; apellidos: string; email: string; cedula: string | null; telefono: string | null; direccion: string | null;
-      parroquia_id: string | null; preferencias_privacidad: { notificaciones_correo?: boolean; directorio_comercial?: boolean }; created_at: string }>(
+      parroquia_id: string | null; preferencias_privacidad: { notificaciones_correo?: boolean; notificaciones_whatsapp?: boolean; directorio_comercial?: boolean }; created_at: string }>(
       `select u.nombres, u.apellidos, u.email, p.cedula, p.telefono, p.direccion, p.parroquia_id, coalesce(p.preferencias_privacidad, '{}') as preferencias_privacidad, u.created_at
          from usuarios u left join perfiles_ciudadanos p on p.usuario_id = u.id where u.id = auth.uid()`)).rows[0];
     const parroquias = (await tx.query<{ id: string; nombre: string }>("select id, nombre from parroquias where municipio_id = app.municipio_actual() order by nombre")).rows;

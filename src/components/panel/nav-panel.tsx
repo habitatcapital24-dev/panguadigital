@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, ClipboardList, History, Landmark, Settings2, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BellRing, ClipboardList, History, Landmark, Map as MapaIcono, Settings2, Users, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ICONOS: Record<string, LucideIcon> = { bandeja: ClipboardList, dashboard: BarChart3, recaudacion: Landmark, usuarios: Users, configuracion: Settings2, auditoria: History };
+const ICONOS: Record<string, LucideIcon> = { bandeja: ClipboardList, dashboard: BarChart3, recaudacion: Landmark, usuarios: Users, configuracion: Settings2, auditoria: History, catastro: MapaIcono, notificaciones: BellRing };
 
 export function NavPanel({ secciones }: { secciones: { href: string; etiqueta: string; icono: string }[] }) {
   const ruta = usePathname();

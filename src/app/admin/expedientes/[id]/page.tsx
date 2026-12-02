@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Check, Download, Eye, FileDown, FileText, Gavel, Info, MessageSquarePlus, UserRound, X } from "lucide-react";
+import { Check, Download, Eye, FileDown, FileText, Gavel, Info, Landmark, MessageSquarePlus, UserRound, X } from "lucide-react";
+import { tienePermiso } from "@/lib/auth/permissions";
+import { registroPropiedad } from "@/server/adapters/registro-propiedad";
 import { requerirFuncionario } from "@/server/auth/current";
 import { expedientePanel } from "@/server/panel";
 import { aplicarTransicion, anularDocumento, asignarExpediente, emitirDocumento, registrarObservacion, revisarDocumento, tomarExpediente } from "@/server/panel/actions";
@@ -26,6 +28,9 @@ export default async function ExpedienteFuncionario({ params }: { params: Promis
   const s = await requerirFuncionario();
   const e = await expedientePanel(s, id);
   if (!e) notFound();
+  // Consulta registral (simulada) solo para trámites del Registro y roles con acceso registral
+  const registral = ["certificado-gravamenes", "certificado-historial-dominio", "inscripcion-escritura"].includes(e.slug)
+    && e.clave_catastral && tienePermiso(s.roles, "registro.ver") ? await registroPropiedad().consultar(e.clave_catastral) : null;
   const docsPorReq = (rid: string) => e.documentos.filter((d) => d.requisito_id === rid);
   const vencido = e.fecha_limite && !["aprobado", "rechazado", "finalizado"].includes(e.estado) && e.fecha_limite < new Date().toISOString().slice(0, 10);
   const acciones = e.acciones.filter((a) => ETIQUETAS[a.hacia_estado]);
@@ -191,6 +196,28 @@ export default async function ExpedienteFuncionario({ params }: { params: Promis
                     )}
                   </div>
                 ))}
+              </CardContent>
+            </Card>
+          )}
+
+          {registral && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Landmark aria-hidden="true" className="size-5 text-institucional" /> Registro de la Propiedad</CardTitle>
+                <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-950">{registral.advertencia}</p>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm">
+                <div>
+                  <p className="font-semibold">Gravámenes</p>
+                  {registral.gravamenes.length === 0 ? <p className="text-noche-600">No registra (simulado).</p>
+                    : registral.gravamenes.map((g, i) => <p key={i}><Badge tono="ambar">{g.tipo}</Badge> {g.detalle} · inscrito {formatoFecha(g.inscrito)}</p>)}
+                </div>
+                <div>
+                  <p className="font-semibold">Historial de dominio</p>
+                  <ol className="mt-1 space-y-1 border-l-2 border-slate-200 pl-3 text-xs">
+                    {registral.historial.map((t) => <li key={t.repertorio}>{formatoFecha(t.fecha)} · {t.acto}: {t.de} → {t.a} <span className="text-noche-600">({t.repertorio})</span></li>)}
+                  </ol>
+                </div>
               </CardContent>
             </Card>
           )}

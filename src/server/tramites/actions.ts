@@ -206,6 +206,7 @@ const perfilSchema = z.object({
   direccion: z.string().trim().max(200, "Máximo 200 caracteres"),
   parroquiaId: z.string().uuid("Selecciona tu parroquia"),
   notificacionesCorreo: z.boolean(),
+  notificacionesWhatsapp: z.boolean(),
   directorioComercial: z.boolean(),
 });
 
@@ -213,7 +214,7 @@ export async function actualizarPerfil(_prev: Resultado, form: FormData): Promis
   const s = await requerirSesion();
   const r = perfilSchema.safeParse({
     telefono: form.get("telefono") ?? "", direccion: form.get("direccion") ?? "", parroquiaId: form.get("parroquiaId"),
-    notificacionesCorreo: form.get("notificacionesCorreo") === "on", directorioComercial: form.get("directorioComercial") === "on",
+    notificacionesCorreo: form.get("notificacionesCorreo") === "on", notificacionesWhatsapp: form.get("notificacionesWhatsapp") === "on", directorioComercial: form.get("directorioComercial") === "on",
   });
   if (!r.success) {
     const errores: Record<string, string> = {};
@@ -228,9 +229,9 @@ export async function actualizarPerfil(_prev: Resultado, form: FormData): Promis
         `update perfiles_ciudadanos set telefono = nullif($1, ''), direccion = nullif($2, ''), parroquia_id = $3,
                 preferencias_privacidad = $4 where usuario_id = auth.uid() returning usuario_id`,
         [r.data.telefono, r.data.direccion, r.data.parroquiaId,
-          { notificaciones_correo: r.data.notificacionesCorreo, directorio_comercial: r.data.directorioComercial }]);
+          { notificaciones_correo: r.data.notificacionesCorreo, notificaciones_whatsapp: r.data.notificacionesWhatsapp, directorio_comercial: r.data.directorioComercial }]);
       if (!u.rows.length) throw new Error("permission denied");
-      await tx.query("select app.auditar('perfil.actualizar', 'usuario', auth.uid()::text, $1)", [{ privacidad: { correo: r.data.notificacionesCorreo, directorio: r.data.directorioComercial } }]);
+      await tx.query("select app.auditar('perfil.actualizar', 'usuario', auth.uid()::text, $1)", [{ privacidad: { correo: r.data.notificacionesCorreo, whatsapp: r.data.notificacionesWhatsapp, directorio: r.data.directorioComercial } }]);
     });
   } catch (e) {
     return { error: mensajeError(e) };

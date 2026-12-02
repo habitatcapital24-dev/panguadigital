@@ -39,7 +39,7 @@ export default async function Notificaciones() {
                   <p className="font-semibold">{n.titulo} {!n.leida_at && <Badge tono="verde" className="ml-1">Nueva</Badge>}</p>
                   <p className="text-sm text-noche-700">{n.cuerpo}</p>
                   <p className="mt-1 text-xs text-noche-600">
-                    {formatoFecha(n.created_at, true)} · canal {n.canal} (simulado)
+                    {formatoFecha(n.created_at, true)} · aviso interno{n.salidas.map((x) => ` · ${x.canal === "correo" ? "correo" : "WhatsApp"} ${x.estado === "entregado_simulado" ? "enviado (simulado)" : x.estado === "pendiente" ? "en cola" : x.estado}`).join("")}
                     {n.expediente_id && <> · <Link href={`/mi-pangua/tramites/${n.expediente_id}`} className="enlace">Ver trámite</Link></>}
                   </p>
                 </div>

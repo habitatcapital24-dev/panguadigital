@@ -21,7 +21,7 @@ migraciones de `supabase/migrations/` y se siembran los datos de demostración. 
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo en el puerto 3100 |
-| `npm test` | 84 pruebas Vitest (seguridad RLS, motor de trámites, panel municipal, PDF; Postgres real en memoria) |
+| `npm test` | 104 pruebas Vitest (seguridad RLS, motor de trámites, panel, PDF, notificaciones, IA; Postgres real en memoria) |
 | `npm run typecheck` | Verificación de tipos TypeScript |
 | `npm run build` | Build de producción |
 | `npm run db:reset` | Borra la base local (detén antes el servidor); se resiembra al arrancar |
@@ -97,3 +97,14 @@ Ver [.env.example](.env.example). En desarrollo todo funciona sin variables. En 
 ## Despliegue
 
 No se ha desplegado públicamente. La guía para Supabase + Vercel se documentará en la Fase 5 y requiere autorización expresa.
+
+## Integraciones (todas simuladas o desactivadas por defecto)
+
+| Integración | Por defecto | Para activarla |
+|---|---|---|
+| PANGUA IA | Respuestas extractivas citando la base de conocimiento validada | `AI_PROVIDER=anthropic` + credenciales de Anthropic (genera costos). Solo se envían fragmentos públicos. |
+| Correo / WhatsApp | Simuladores: validan el destino y registran "entregado (simulado)" | Requiere proveedor autorizado y convenio; no hay adaptador real en el prototipo |
+| Recordatorios | Botón en *Panel → Notificaciones* | `CRON_SECRET` + `POST /api/cron/recordatorios` con `Authorization: Bearer …` |
+| Pagos | Simulador (sin dinero real) | Requiere entidad financiera autorizada |
+| Registro de la Propiedad | Simulador con datos ficticios | Depende del mecanismo que autorice el Registro |
+| Firma electrónica | Documentos declarados "no firmados" | Proveedor acreditado de firma |

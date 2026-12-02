@@ -9,6 +9,8 @@ const SECCIONES: { href: string; etiqueta: string; icono: string; permisos: Perm
   { href: "/admin/recaudacion", etiqueta: "Recaudación", icono: "recaudacion", permisos: ["finanzas.ver"] },
   { href: "/admin/usuarios", etiqueta: "Usuarios y roles", icono: "usuarios", permisos: ["usuarios.gestionar", "roles.asignar"] },
   { href: "/admin/configuracion", etiqueta: "Configuración", icono: "configuracion", permisos: ["configuracion.gestionar", "tasas.configurar"] },
+  { href: "/admin/catastro", etiqueta: "Mapa catastral", icono: "catastro", permisos: ["catastro.ver"] },
+  { href: "/admin/notificaciones", etiqueta: "Notificaciones", icono: "notificaciones", permisos: ["sistema.administrar", "atencion.responder"] },
   { href: "/admin/auditoria", etiqueta: "Auditoría", icono: "auditoria", permisos: ["auditoria.ver"] },
 ];
 

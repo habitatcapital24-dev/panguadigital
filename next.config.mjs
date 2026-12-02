@@ -15,6 +15,8 @@ const nextConfig = {
   // PGlite carga su binario WASM desde node_modules: no debe empaquetarse.
   serverExternalPackages: ["@electric-sql/pglite"],
   poweredByHeader: false,
+  // Permite compilar en otra carpeta (p. ej. CI o verificación con el servidor de desarrollo activo).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Documentos de hasta 10 MB (límite validado también en servidor y en la tabla).
   experimental: { serverActions: { bodySizeLimit: "11mb" } },
   async headers() {

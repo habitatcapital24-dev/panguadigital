@@ -119,3 +119,30 @@ desarrollo (`SEED_HISTORICO=0` lo desactiva); las pruebas usan la base mínima p
 2. **Visibilidad de pagos para quien tramita** (migración 0006): el funcionario ve los pagos de los
    expedientes que ya puede ver; no ve pagos de impuestos ni de otros trámites.
 Se agregaron como migraciones nuevas (no editando las aplicadas), como ocurriría en producción.
+
+## ADR-019 · Notificaciones salientes: cola en BD + despachador + adaptadores simulados (Fase 4)
+**Decisión.** Cada notificación interna encola mensajes (`mensajes_salientes`) según las preferencias del
+ciudadano: correo activo por defecto; WhatsApp solo con consentimiento explícito, teléfono y tipos de
+aviso importantes. Un despachador de back-office procesa la cola con `CanalSaliente`; en el prototipo solo
+existen `SimuladorCorreo` y `SimuladorWhatsApp`, que validan el destino y registran el resultado sin enviar
+nada. Recordatorios con `app.generar_recordatorios()` (sin privilegios para usuarios), deduplicados 7 días,
+ejecutables por `/api/cron/*` (deshabilitado sin `CRON_SECRET`) o manualmente desde el panel.
+
+## ADR-020 · PANGUA IA multi-proveedor con recuperación obligatoria
+**Decisión.** La recuperación (RAG léxico sobre `base_conocimiento` validada) ocurre siempre en el servidor;
+un `ProveedorIA` solo redacta a partir de esos fragmentos. Primera implementación: `ProveedorAnthropic`
+(SDK oficial `@anthropic-ai/sdk`, `claude-opus-5-5`, esfuerzo `medium` configurable, salida estructurada
+validada con Zod y `fallbacks: "default"` ante rechazos por política). Se activa con `AI_PROVIDER=anthropic`.
+**Garantías en código:** solo se envían fragmentos públicos (nunca datos personales: "mis trámites" se resuelve
+localmente con RLS); las fuentes citadas se validan contra las entregadas; documentos y pregunta van
+delimitados y se neutralizan etiquetas inyectadas; ante error, rechazo o salida inválida se usa la respuesta
+extractiva. **No verificado contra la API real** (sin credenciales; las llamadas generan costo).
+
+## ADR-021 · Registro de la Propiedad: interfaz sin asumir API oficial
+**Decisión.** `RegistroPropiedad` define la consulta de gravámenes e historial de dominio; `RegistroSimulado`
+devuelve datos ficticios reproducibles por clave, marcados como simulados. Se muestra al rol con
+`registro.ver` en trámites registrales. La integración real dependerá del mecanismo que autorice el Registro.
+
+## ADR-022 · Zod 3.25
+**Decisión.** `@anthropic-ai/sdk` requiere `zod >= 3.25`. Se actualizó de 3.23.8 a 3.25.x (misma API v3); el
+esquema que consume el helper del SDK usa la subruta `zod/v4` incluida en ese paquete.

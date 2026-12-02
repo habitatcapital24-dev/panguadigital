@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Label, MensajeCampo, Select } from "@/components/ui/input";
 
 type Props = {
-  perfil: { telefono: string | null; direccion: string | null; parroquia_id: string | null; preferencias_privacidad: { notificaciones_correo?: boolean; directorio_comercial?: boolean } };
+  perfil: { telefono: string | null; direccion: string | null; parroquia_id: string | null; preferencias_privacidad: { notificaciones_correo?: boolean; notificaciones_whatsapp?: boolean; directorio_comercial?: boolean } };
   parroquias: { id: string; nombre: string }[];
 };
 
@@ -43,6 +43,10 @@ export function FormularioPerfil({ perfil, parroquias }: Props) {
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" name="notificacionesCorreo" defaultChecked={perfil.preferencias_privacidad.notificaciones_correo ?? true} className="mt-0.5 size-5 accent-institucional" />
           <span><strong>Recibir avisos por correo electrónico</strong><span className="block text-noche-600">En el prototipo los correos son simulados: no se envían mensajes reales.</span></span>
+        </label>
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" name="notificacionesWhatsapp" defaultChecked={perfil.preferencias_privacidad.notificaciones_whatsapp ?? false} className="mt-0.5 size-5 accent-institucional" />
+          <span><strong>Recibir avisos importantes por WhatsApp</strong><span className="block text-noche-600">Requiere un número móvil en tu perfil. Solo avisos de tus trámites y vencimientos. Simulado en el prototipo.</span></span>
         </label>
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" name="directorioComercial" defaultChecked={perfil.preferencias_privacidad.directorio_comercial ?? false} className="mt-0.5 size-5 accent-institucional" />

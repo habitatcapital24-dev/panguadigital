@@ -28,3 +28,6 @@
   body > header, body > footer, .no-imprimir { display: none !important; }
   body { background: #fff; }
 }
+
+/* Etiquetas de cabeceras parroquiales en el mapa catastral */
+.etiqueta-parroquia { background: rgba(255,255,255,.92); border: 1px solid #cbd5e1; border-radius: 6px; box-shadow: none; font-weight: 600; color: #0f172a; }
