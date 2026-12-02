@@ -1,0 +1,86 @@
+# PANGUA DIGITAL
+
+**Tu municipio, estés donde estés.**
+Plataforma de gobierno digital municipal. Proponente: HabitatCapital. Piloto: cantón Pangua, Cotopaxi, Ecuador.
+
+> ⚠️ **PROTOTIPO DEMOSTRATIVO.** No es un servicio oficial ni está autorizado por el GAD municipal.
+> Todos los datos son ficticios y los documentos generados no tienen validez legal.
+
+## Puesta en marcha (sin instalar base de datos)
+
+Requisitos: Node.js 20+ (probado con 24) y npm.
+
+```bash
+npm install
+npm run dev          # http://localhost:3100
+```
+
+En el primer arranque se crea una base PostgreSQL embebida (PGlite) en `.data/pglite`, se aplican las
+migraciones de `supabase/migrations/` y se siembran los datos de demostración. No hace falta Docker ni Supabase.
+
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo en el puerto 3100 |
+| `npm test` | Pruebas Vitest (incluye pruebas de seguridad RLS sobre Postgres real en memoria) |
+| `npm run typecheck` | Verificación de tipos TypeScript |
+| `npm run build` | Build de producción |
+| `npm run db:reset` | Borra la base local (detén antes el servidor); se resiembra al arrancar |
+
+## Cuentas de demostración
+
+Contraseña común: `Demo.Pangua.2026` (definida en `src/server/db/seed-data.ts`).
+
+| Cuenta | Rol | Qué demuestra |
+|---|---|---|
+| `ciudadana@demo.pangua.test` | Ciudadana | 2 trámites (uno observado), 2 predios, obligaciones |
+| `ciudadano2@demo.pangua.test` | Ciudadano | 1 trámite pendiente de pago; no ve nada de la anterior |
+| `planificacion@demo.pangua.test` | Planificación y urbanismo | Ve solo expedientes de su departamento; único rol que aprueba permisos de construcción |
+| `catastro@` · `registro@` · `finanzas@` · `desarrollo@` | Departamentos | Bandejas por departamento |
+| `admin@` · `direccion@` · `atencion@` | Gestión | Ven todos los expedientes del municipio; no resuelven |
+| `auditor@demo.pangua.test` | Auditor | Solo lectura + registro de auditoría |
+| `tecnologia@demo.pangua.test` | Administrador tecnológico | Sin acceso al contenido de expedientes |
+| `ciudadano@demo.valleverde.test` | Otro municipio (ficticio) | Aislamiento multi-tenant |
+
+Consulta pública de estado (sin sesión): `PAN-2026-000001` / `DEMO2026`.
+
+## Arquitectura
+
+```mermaid
+flowchart LR
+  U[Ciudadano / Funcionario<br/>navegador móvil o escritorio] -->|HTTPS| MW[Middleware edge<br/>verifica JWT]
+  MW --> APP[Next.js 15 App Router<br/>Server Components + Server Actions]
+  APP -->|withSession: SET ROLE authenticated<br/>+ request.jwt.claims| PG[(PostgreSQL<br/>RLS por usuario y municipio)]
+  APP --> IA[PANGUA IA<br/>RAG sobre base_conocimiento]
+  IA --> PG
+  APP --> AD[Adaptadores simulados<br/>pagos · notificaciones · firma · registro]
+  PG -.local.-> PGL[PGlite embebido]
+  PG -.producción.-> SB[Supabase Postgres]
+```
+
+- **Una sola fuente de verdad de seguridad:** las políticas RLS (`supabase/migrations/0002_seguridad_rls.sql`) deciden qué
+  filas ve cada persona. La aplicación nunca consulta datos de usuarios como superusuario.
+- **Multi-tenant:** cada tabla de negocio lleva `municipio_id`; el municipio del usuario se resuelve desde la base, no
+  desde el token. Agregar un municipio = configuración (ver seed de "Valle Verde").
+- **Motor de estados:** `app.cambiar_estado()` valida la regla de transición configurada, el permiso del rol, el
+  conflicto de interés y la motivación obligatoria; registra evento, auditoría y notificación.
+- Decisiones detalladas en [DECISIONS.md](DECISIONS.md); fases en [ROADMAP.md](ROADMAP.md); avance en [PROGRESS.md](PROGRESS.md).
+
+## Estructura
+
+```
+supabase/migrations/   SQL compatible con Supabase (esquema, funciones, RLS)
+db/local/              Shim de Supabase Auth solo para PGlite local
+src/app/               Rutas (público, /mi-pangua, /admin, /api/asistente)
+src/components/        UI (sistema de diseño en components/ui)
+src/lib/               Permisos, validación (Zod), formato
+src/server/            Acceso a datos, sesión, tenant, asistente IA, seed
+tests/                 Vitest: permisos, validación y RLS
+```
+
+## Variables de entorno
+
+Ver [.env.example](.env.example). En desarrollo todo funciona sin variables. En producción `AUTH_SECRET` es obligatorio.
+
+## Despliegue
+
+No se ha desplegado públicamente. La guía para Supabase + Vercel se documentará en la Fase 5 y requiere autorización expresa.

@@ -1,0 +1,42 @@
+{
+  "name": "pangua-digital",
+  "version": "0.1.0",
+  "private": true,
+  "description": "PANGUA DIGITAL — Tu municipio, estés donde estés. Prototipo demostrativo de plataforma de gobierno digital municipal (HabitatCapital).",
+  "scripts": {
+    "dev": "next dev -p 3100",
+    "build": "next build",
+    "start": "next start -p 3100",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:reset": "tsx scripts/db-reset.ts"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "@hookform/resolvers": "^3.9.0",
+    "bcryptjs": "2.4.3",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "2.1.1",
+    "jose": "5.9.6",
+    "lucide-react": "0.446.0",
+    "next": "15.5.25",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-hook-form": "^7.53.0",
+    "tailwind-merge": "^2.5.4",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "2.4.6",
+    "@types/node": "20.16.11",
+    "@types/react": "19.2.9",
+    "@types/react-dom": "19.2.3",
+    "autoprefixer": "10.4.20",
+    "postcss": "8.5.28",
+    "tailwindcss": "3.4.13",
+    "tsx": "4.23.13",
+    "typescript": "5.6.3",
+    "vitest": "^2.1.8"
+  }
+}

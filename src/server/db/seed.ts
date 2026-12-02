@@ -1,0 +1,302 @@
+import bcrypt from "bcryptjs";
+import type { PGlite, Transaction } from "@electric-sql/pglite";
+import { PERMISOS, ROLES, type Rol } from "@/lib/auth/permissions";
+import { cedulaFicticia } from "@/lib/validation/cedula";
+import {
+  DEMO_PASSWORD, DEPARTAMENTOS, FAQS, ID, MODULOS, NOTICIAS, PARROQUIAS, PREDIOS, TRAMITES, poligonoDemo, uid,
+} from "./seed-data";
+
+type Tx = Transaction | PGlite;
+
+const ESTADOS = [
+  ["borrador", "Borrador", "La solicitud aún no ha sido enviada.", false, 1],
+  ["recibido", "Recibido", "La solicitud fue recibida y tiene número de expediente.", false, 2],
+  ["en_revision", "En revisión", "Un funcionario está revisando la solicitud.", false, 3],
+  ["observado", "Observado", "Se registraron observaciones que debes atender.", false, 4],
+  ["pendiente_subsanacion", "Pendiente de subsanación", "Tienes un plazo para corregir o completar la información.", false, 5],
+  ["pendiente_pago", "Pendiente de pago", "Debes realizar el pago correspondiente.", false, 6],
+  ["aprobado", "Aprobado", "La solicitud fue aprobada.", false, 7],
+  ["rechazado", "Rechazado", "La solicitud fue negada de forma motivada.", false, 8],
+  ["finalizado", "Finalizado", "El expediente fue cerrado y archivado.", true, 9],
+] as const;
+
+/** [desde, hacia, actor, permiso] — reglas por defecto de cada municipio. */
+const TRANSICIONES_BASE: [string, string, "ciudadano" | "funcionario" | "sistema", string | null][] = [
+  ["borrador", "recibido", "ciudadano", null],
+  ["recibido", "en_revision", "funcionario", "expedientes.revisar"],
+  ["en_revision", "observado", "funcionario", "expedientes.observar"],
+  ["observado", "pendiente_subsanacion", "funcionario", "expedientes.observar"],
+  ["observado", "en_revision", "ciudadano", null],
+  ["pendiente_subsanacion", "en_revision", "ciudadano", null],
+  ["en_revision", "pendiente_pago", "funcionario", "expedientes.revisar"],
+  ["pendiente_pago", "en_revision", "sistema", null],
+  ["en_revision", "aprobado", "funcionario", "expedientes.aprobar"],
+  ["en_revision", "rechazado", "funcionario", "expedientes.rechazar"],
+  ["observado", "rechazado", "funcionario", "expedientes.rechazar"],
+  ["aprobado", "finalizado", "funcionario", "documentos.emitir"],
+  ["rechazado", "finalizado", "funcionario", "expedientes.revisar"],
+];
+
+type UsuarioSeed = { n: number; email: string; nombres: string; apellidos: string; rol: Rol; depto?: string; cargo?: string; cedula?: string; parroquia?: string };
+
+const USUARIOS_PANGUA: UsuarioSeed[] = [
+  { n: 1, email: "ciudadana@demo.pangua.test", nombres: "María", apellidos: "Demo Ficticia", rol: "ciudadano", cedula: cedulaFicticia("050000001"), parroquia: "PG-01" },
+  { n: 2, email: "ciudadano2@demo.pangua.test", nombres: "Carlos", apellidos: "Prueba Ficticio", rol: "ciudadano", cedula: cedulaFicticia("050000002"), parroquia: "PG-01" },
+  { n: 10, email: "admin@demo.pangua.test", nombres: "Ana", apellidos: "Administradora Demo", rol: "administrador_general", depto: "DADM", cargo: "Administradora general" },
+  { n: 11, email: "direccion@demo.pangua.test", nombres: "Diego", apellidos: "Director Demo", rol: "direccion_administrativa", depto: "DADM", cargo: "Director administrativo" },
+  { n: 12, email: "finanzas@demo.pangua.test", nombres: "Fernanda", apellidos: "Finanzas Demo", rol: "finanzas", depto: "DFIN", cargo: "Analista financiera" },
+  { n: 13, email: "catastro@demo.pangua.test", nombres: "Camilo", apellidos: "Catastro Demo", rol: "catastro", depto: "DCAT", cargo: "Técnico de catastro" },
+  { n: 14, email: "registro@demo.pangua.test", nombres: "Rosa", apellidos: "Registro Demo", rol: "registro_propiedad", depto: "DRP", cargo: "Analista registral" },
+  { n: 15, email: "planificacion@demo.pangua.test", nombres: "Pablo", apellidos: "Planificación Demo", rol: "planificacion_urbanismo", depto: "DPU", cargo: "Arquitecto revisor" },
+  { n: 16, email: "desarrollo@demo.pangua.test", nombres: "Daniela", apellidos: "Desarrollo Demo", rol: "desarrollo_productivo", depto: "DDP", cargo: "Técnica de desarrollo productivo" },
+  { n: 17, email: "atencion@demo.pangua.test", nombres: "Andrés", apellidos: "Atención Demo", rol: "atencion_ciudadana", depto: "DAC", cargo: "Agente de atención ciudadana" },
+  { n: 18, email: "auditor@demo.pangua.test", nombres: "Aurora", apellidos: "Auditora Demo", rol: "auditor", depto: "DADM", cargo: "Auditora interna" },
+  { n: 19, email: "tecnologia@demo.pangua.test", nombres: "Tomás", apellidos: "Tecnología Demo", rol: "administrador_tecnologico", depto: "DTI", cargo: "Administrador de sistemas" },
+];
+
+const USUARIOS_VALLE: UsuarioSeed[] = [
+  { n: 50, email: "ciudadano@demo.valleverde.test", nombres: "Valeria", apellidos: "Vecina Ficticia", rol: "ciudadano", cedula: cedulaFicticia("170000050"), parroquia: "VV-01" },
+  { n: 51, email: "catastro@demo.valleverde.test", nombres: "Víctor", apellidos: "Catastro Valle", rol: "catastro", depto: "DCAT", cargo: "Técnico de catastro" },
+];
+
+export async function sembrar(db: PGlite): Promise<void> {
+  const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  await db.transaction(async (tx) => {
+    await sembrarCatalogosGlobales(tx);
+
+    await sembrarMunicipio(tx, ID.pangua, {
+      slug: "pangua", nombre: "Cantón Pangua", provincia: "Cotopaxi", parroquias: PARROQUIAS,
+      contacto: { telefono: "(03) 000-0000 (demostrativo)", correo: "contacto@demo.pangua.test",
+        direccion: "Dirección referencial — El Corazón, Pangua, Cotopaxi", horario: "Lunes a viernes, 08:00 a 17:00" },
+    });
+    await sembrarMunicipio(tx, ID.valleVerde, {
+      slug: "valle-verde", nombre: "Cantón Valle Verde (ficticio)", provincia: "Provincia Demo",
+      parroquias: [{ codigo: "VV-01", nombre: "Valle Verde Centro", tipo: "urbana", lat: -0.5, lng: -78.5 }],
+      contacto: { telefono: "(00) 000-0000", correo: "contacto@demo.valleverde.test", direccion: "Dirección ficticia", horario: "Lunes a viernes" },
+    });
+
+    for (const u of USUARIOS_PANGUA) await crearUsuario(tx, ID.pangua, u, hash);
+    for (const u of USUARIOS_VALLE) await crearUsuario(tx, ID.valleVerde, u, hash);
+
+    await sembrarCatastro(tx);
+    await sembrarExpedientes(tx);
+  });
+}
+
+async function sembrarCatalogosGlobales(tx: Tx) {
+  for (const [codigo, nombre, descripcion, esFinal, orden] of ESTADOS) {
+    await tx.query("insert into estados_tramite (codigo, nombre, descripcion, es_final, orden) values ($1,$2,$3,$4,$5)",
+      [codigo, nombre, descripcion, esFinal, orden]);
+  }
+  for (const [codigo, def] of Object.entries(PERMISOS)) {
+    await tx.query("insert into permisos (codigo, descripcion, modulo) values ($1,$2,$3)", [codigo, def.descripcion, def.modulo]);
+  }
+  for (const [codigo, def] of Object.entries(ROLES)) {
+    const { rows } = await tx.query<{ id: number }>(
+      "insert into roles (codigo, nombre, descripcion, es_funcionario) values ($1,$2,$3,$4) returning id",
+      [codigo, def.nombre, def.descripcion, def.esFuncionario]);
+    for (const p of def.permisos) {
+      await tx.query("insert into rol_permisos (rol_id, permiso_id) select $1, id from permisos where codigo = $2", [rows[0].id, p]);
+    }
+  }
+}
+
+type MunicipioOpts = {
+  slug: string; nombre: string; provincia: string;
+  parroquias: { codigo: string; nombre: string; tipo: string; lat: number; lng: number }[];
+  contacto: Record<string, string>;
+};
+
+async function sembrarMunicipio(tx: Tx, id: string, o: MunicipioOpts) {
+  await tx.query("insert into municipios (id, slug, nombre, provincia) values ($1,$2,$3,$4)", [id, o.slug, o.nombre, o.provincia]);
+  await tx.query(
+    "insert into configuracion_municipal (municipio_id, marca, contacto, textos, modulos_activos) values ($1,$2,$3,$4,$5)",
+    [id, { colorPrimario: "#166534", colorAcento: "#22C55E", logoAutorizado: null }, o.contacto,
+      { eslogan: "Tu municipio, estés donde estés.", aviso: "PROTOTIPO DEMOSTRATIVO" }, MODULOS.map((m) => m.codigo)]);
+
+  for (const p of o.parroquias) {
+    await tx.query("insert into parroquias (municipio_id, codigo, nombre, tipo, centro_lat, centro_lng) values ($1,$2,$3,$4,$5,$6)",
+      [id, p.codigo, p.nombre, p.tipo, p.lat, p.lng]);
+  }
+  const deptos = new Map<string, string>();
+  for (const d of DEPARTAMENTOS) {
+    const { rows } = await tx.query<{ id: string }>(
+      "insert into departamentos (municipio_id, codigo, nombre) values ($1,$2,$3) returning id", [id, d.codigo, d.nombre]);
+    deptos.set(d.codigo, rows[0].id);
+  }
+  const servicios = new Map<string, string>();
+  for (const [i, m] of MODULOS.entries()) {
+    const { rows } = await tx.query<{ id: string }>(
+      `insert into catalogo_servicios (municipio_id, codigo, nombre, descripcion, icono, orden, departamento_id)
+       values ($1,$2,$3,$4,$5,$6,$7) returning id`, [id, m.codigo, m.nombre, m.descripcion, m.icono, i + 1, deptos.get(m.depto)]);
+    servicios.set(m.codigo, rows[0].id);
+  }
+
+  for (const [desde, hacia, actor, permiso] of TRANSICIONES_BASE) {
+    await tx.query("insert into transiciones (municipio_id, desde_estado, hacia_estado, actor, permiso_requerido) values ($1,$2,$3,$4,$5)",
+      [id, desde, hacia, actor, permiso]);
+  }
+
+  for (const t of TRAMITES) {
+    const { rows } = await tx.query<{ id: string }>(
+      `insert into tipos_tramite (municipio_id, servicio_id, departamento_id, slug, nombre, descripcion, palabras_clave, modalidad, plazo_dias_habiles, config)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
+      [id, servicios.get(t.modulo), deptos.get(t.depto), t.slug, t.nombre, t.descripcion, t.palabras, t.modalidad, t.plazo ?? null,
+        { etapas: t.etapas ?? [], documento_resultado: t.documentoResultado ?? null }]);
+    const tipoId = rows[0].id;
+    for (const [i, r] of t.requisitos.entries()) {
+      await tx.query("insert into requisitos (municipio_id, tipo_tramite_id, descripcion, orden) values ($1,$2,$3,$4)", [id, tipoId, r, i + 1]);
+    }
+    if (t.campos) {
+      await tx.query("insert into formularios (municipio_id, tipo_tramite_id, esquema) values ($1,$2,$3)", [id, tipoId, { campos: t.campos }]);
+    }
+    for (const tasa of t.tasas ?? []) {
+      await tx.query("insert into tasas (municipio_id, tipo_tramite_id, codigo, concepto, monto, base_legal) values ($1,$2,$3,$4,$5,$6)",
+        [id, tipoId, tasa.codigo, tasa.concepto, tasa.monto, "Ordenanza demostrativa — valor referencial"]);
+    }
+    // La aprobación de permisos de construcción exige el permiso específico de urbanismo.
+    if (t.slug === "permiso-construccion") {
+      for (const hacia of ["aprobado", "rechazado"]) {
+        await tx.query(
+          "insert into transiciones (municipio_id, tipo_tramite_id, desde_estado, hacia_estado, actor, permiso_requerido) values ($1,$2,'en_revision',$3,'funcionario','urbanismo.aprobar')",
+          [id, tipoId, hacia]);
+      }
+    }
+    // Base de conocimiento generada desde la configuración validada (no texto libre inventado).
+    const partes = [t.descripcion];
+    if (t.requisitos.length) partes.push(`Requisitos: ${t.requisitos.join("; ")}.`);
+    if (t.plazo) partes.push(`Plazo referencial: ${t.plazo} días hábiles.`);
+    if (t.tasas?.length) partes.push(`Valor demostrativo: ${t.tasas.map((x) => `USD ${x.monto.toFixed(2)} (${x.concepto})`).join("; ")}.`);
+    partes.push(t.modalidad === "en_linea" ? "Se puede solicitar en línea desde Mi Pangua." :
+      t.modalidad === "informativo" ? "Es un servicio informativo." : "Estará disponible en línea próximamente.");
+    await tx.query(
+      `insert into base_conocimiento (municipio_id, titulo, contenido, fuente, ruta, etiquetas, validado)
+       values ($1,$2,$3,$4,$5,$6,true)`,
+      [id, t.nombre, partes.join(" "), `Catálogo de trámites demostrativo · ${t.nombre} (v1)`, `/tramites/${t.slug}`, t.palabras]);
+  }
+
+  for (const [i, f] of FAQS.entries()) {
+    await tx.query("insert into preguntas_frecuentes (municipio_id, pregunta, respuesta, modulo_codigo, orden) values ($1,$2,$3,$4,$5)",
+      [id, f.pregunta, f.respuesta, f.modulo, i + 1]);
+    await tx.query(
+      "insert into base_conocimiento (municipio_id, titulo, contenido, fuente, ruta, etiquetas, validado) values ($1,$2,$3,$4,$5,$6,true)",
+      [id, f.pregunta, f.respuesta, "Preguntas frecuentes demostrativas", "/#preguntas", []]);
+  }
+  await tx.query(
+    "insert into base_conocimiento (municipio_id, titulo, contenido, fuente, ruta, etiquetas, validado) values ($1,$2,$3,$4,$5,$6,true)",
+    [id, "Horario y contacto", `Horario de atención: ${o.contacto.horario}. Teléfono: ${o.contacto.telefono}. Correo: ${o.contacto.correo}. Dirección: ${o.contacto.direccion}.`,
+      "Configuración municipal (demostrativa)", "/#contacto", ["horario", "contacto", "telefono", "atencion", "direccion"]]);
+
+  for (const [i, n] of NOTICIAS.entries()) {
+    await tx.query(
+      "insert into noticias (municipio_id, slug, titulo, resumen, categoria, publicado_at) values ($1,$2,$3,$4,$5, now() - ($6 || ' days')::interval)",
+      [id, n.slug, n.titulo, n.resumen, n.categoria, String(i * 9)]);
+  }
+}
+
+async function crearUsuario(tx: Tx, municipioId: string, u: UsuarioSeed, hash: string) {
+  const id = uid(u.n);
+  const esFuncionario = ROLES[u.rol].esFuncionario;
+  await tx.query("insert into auth.users (id, email, encrypted_password, raw_app_meta_data) values ($1,$2,$3,$4)",
+    [id, u.email, hash, { municipio_id: municipioId, demo: true }]);
+  await tx.query("insert into usuarios (id, municipio_id, email, nombres, apellidos, tipo) values ($1,$2,$3,$4,$5,$6)",
+    [id, municipioId, u.email, u.nombres, u.apellidos, esFuncionario ? "funcionario" : "ciudadano"]);
+  if (esFuncionario) {
+    await tx.query(
+      `insert into funcionarios (usuario_id, municipio_id, departamento_id, cargo)
+       select $1, $2, d.id, $4 from departamentos d where d.municipio_id = $2 and d.codigo = $3`,
+      [id, municipioId, u.depto, u.cargo]);
+  } else {
+    await tx.query(
+      `insert into perfiles_ciudadanos (usuario_id, municipio_id, cedula, telefono, parroquia_id, acepta_terminos_at)
+       select $1, $2, $3, '0990000000', p.id, now() from parroquias p where p.municipio_id = $2 and p.codigo = $4`,
+      [id, municipioId, u.cedula, u.parroquia]);
+  }
+  await tx.query("insert into usuario_roles (usuario_id, rol_id, municipio_id) select $1, id, $2 from roles where codigo = $3",
+    [id, municipioId, u.rol]);
+}
+
+async function sembrarCatastro(tx: Tx) {
+  const predios = [
+    ...PREDIOS.map((p) => ({ ...p, muni: ID.pangua })),
+    { clave: "1701-01-001-0001", parroquia: "VV-01", zona: "urbana" as const, direccion: "Calle Ficticia 1", terreno: 300, construccion: 100,
+      uso: "Residencial", lat: -0.5, lng: -78.5, titular: 50, titularNombre: "Valeria Vecina Ficticia", avaluoTerreno: 10000, avaluoConstruccion: 20000, muni: ID.valleVerde },
+  ];
+  for (const p of predios) {
+    const { rows } = await tx.query<{ id: string }>(
+      `insert into predios (municipio_id, parroquia_id, clave_catastral, direccion, zona, area_terreno_m2, area_construccion_m2, uso_suelo, geometria, linderos, centro_lat, centro_lng)
+       select $1, pa.id, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12 from parroquias pa where pa.municipio_id = $1 and pa.codigo = $2 returning id`,
+      [p.muni, p.parroquia, p.clave, p.direccion, p.zona, p.terreno, p.construccion, p.uso, poligonoDemo(p.lat, p.lng, p.terreno),
+        { norte: "Predio colindante ficticio", sur: "Vía demostrativa", este: "Predio colindante ficticio", oeste: "Quebrada ficticia" }, p.lat, p.lng]);
+    const predioId = rows[0].id;
+    await tx.query(
+      `insert into titularidades (municipio_id, predio_id, usuario_id, titular_nombre, desde, fundamento, verificada)
+       values ($1,$2,$3,$4,'2018-03-15','Escritura demostrativa N.º 0000 — datos ficticios', true)`,
+      [p.muni, predioId, p.titular ? uid(p.titular) : null, p.titularNombre]);
+    for (const [anio, factor] of [[2025, 0.95], [2026, 1]] as const) {
+      await tx.query("insert into avaluos (municipio_id, predio_id, anio, valor_terreno, valor_construccion) values ($1,$2,$3,$4,$5)",
+        [p.muni, predioId, anio, Math.round(p.avaluoTerreno * factor), Math.round(p.avaluoConstruccion * factor)]);
+    }
+    const total = p.avaluoTerreno + p.avaluoConstruccion;
+    await tx.query(
+      `insert into obligaciones_tributarias (municipio_id, predio_id, usuario_id, concepto, anio, monto, vencimiento, estado)
+       values ($1,$2,$3,'Impuesto predial (valor demostrativo)',2026,$4,'2026-12-31','pendiente'),
+              ($1,$2,$3,'Impuesto predial (valor demostrativo)',2025,$5,'2025-12-31','pagada')`,
+      [p.muni, predioId, p.titular ? uid(p.titular) : null, (total * 0.0012).toFixed(2), (total * 0.95 * 0.0012).toFixed(2)]);
+  }
+}
+
+/** Expedientes de ejemplo con historial coherente (insertados como sistema). */
+async function sembrarExpedientes(tx: Tx) {
+  type Ex = { muni: string; numero: string; codigo: string; slug: string; solicitante: number; clave: string; estados: string[];
+    datos: Record<string, unknown>; asignado?: number; observacion?: { autor: number; texto: string } };
+  const lista: Ex[] = [
+    { muni: ID.pangua, numero: "PAN-2026-000001", codigo: "DEMO2026", slug: "certificado-catastral", solicitante: 1, clave: "0501-01-001-0001",
+      estados: ["borrador", "recibido", "en_revision"], datos: { uso: "Trámite bancario" }, asignado: 13 },
+    { muni: ID.pangua, numero: "PAN-2026-000002", codigo: "OBSV2026", slug: "permiso-construccion", solicitante: 1, clave: "0501-01-002-0014",
+      estados: ["borrador", "recibido", "en_revision", "observado"],
+      datos: { tipo_obra: "Vivienda unifamiliar", area_construir_m2: 120, pisos: 2, profesional: "Arq. Ficticio Demo", descripcion: "Vivienda de dos plantas (ejemplo)." },
+      asignado: 15, observacion: { autor: 15, texto: "Adjuntar planos estructurales firmados y corregir el retiro frontal (mínimo 3 m, valor demostrativo)." } },
+    { muni: ID.pangua, numero: "PAN-2026-000003", codigo: "PAGO2026", slug: "certificado-gravamenes", solicitante: 2, clave: "0501-01-003-0007",
+      estados: ["borrador", "recibido", "en_revision", "pendiente_pago"], datos: { finalidad: "Crédito" }, asignado: 14 },
+    { muni: ID.valleVerde, numero: "VAL-2026-000001", codigo: "VALL2026", slug: "certificado-catastral", solicitante: 50, clave: "1701-01-001-0001",
+      estados: ["borrador", "recibido"], datos: { uso: "Compraventa" } },
+  ];
+
+  for (const [i, e] of lista.entries()) {
+    const estadoFinal = e.estados[e.estados.length - 1];
+    const { rows } = await tx.query<{ id: string }>(
+      `insert into expedientes (municipio_id, numero, codigo_verificacion, tipo_tramite_id, solicitante_id, departamento_id, predio_id, estado, datos, asignado_a, monto_total, fecha_envio, fecha_limite)
+       select $1, $2, $3, t.id, $5, t.departamento_id, p.id, $7, $8, $9,
+              coalesce((select sum(monto) from tasas where tipo_tramite_id = t.id), 0),
+              now() - ($10 || ' days')::interval, current_date + 10
+         from tipos_tramite t, predios p
+        where t.municipio_id = $1 and t.slug = $4 and p.municipio_id = $1 and p.clave_catastral = $6
+       returning id`,
+      [e.muni, e.numero, e.codigo, e.slug, uid(e.solicitante), e.clave, estadoFinal, e.datos, e.asignado ? uid(e.asignado) : null, String(6 - i)]);
+    const expId = rows[0].id;
+    for (let k = 1; k < e.estados.length; k++) {
+      const actor = k === 1 ? e.solicitante : (e.asignado ?? e.solicitante);
+      const comentario = e.estados[k] === "observado" ? e.observacion?.texto : null;
+      await tx.query(
+        `insert into expediente_eventos (municipio_id, expediente_id, desde_estado, hacia_estado, actor_id, comentario, created_at)
+         values ($1,$2,$3,$4,$5,$6, now() - ($7 || ' hours')::interval)`,
+        [e.muni, expId, e.estados[k - 1], e.estados[k], uid(actor), comentario ?? null, String((e.estados.length - k) * 20)]);
+    }
+    if (e.observacion) {
+      await tx.query("insert into observaciones (municipio_id, expediente_id, autor_id, texto) values ($1,$2,$3,$4)",
+        [e.muni, expId, uid(e.observacion.autor), e.observacion.texto]);
+      await tx.query(
+        `insert into notificaciones (municipio_id, usuario_id, expediente_id, tipo, titulo, cuerpo)
+         values ($1,$2,$3,'observacion','Tu trámite tiene observaciones',$4)`,
+        [e.muni, uid(e.solicitante), expId, `El expediente ${e.numero} tiene observaciones. Revísalas y subsana para continuar.`]);
+    }
+    if (estadoFinal === "pendiente_pago") {
+      await tx.query(
+        `insert into notificaciones (municipio_id, usuario_id, expediente_id, tipo, titulo, cuerpo)
+         values ($1,$2,$3,'pago_pendiente','Pago pendiente',$4)`,
+        [e.muni, uid(e.solicitante), expId, `El expediente ${e.numero} está pendiente de pago (simulado).`]);
+    }
+  }
+  await tx.query(`insert into contadores_expediente (municipio_id, anio, ultimo) values ($1, 2026, 3), ($2, 2026, 1)`, [ID.pangua, ID.valleVerde]);
+}
