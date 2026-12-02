@@ -1,29 +1,45 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Construction } from "lucide-react";
+import type { Metadata } from "next";
+import { FilePlus2, ListChecks } from "lucide-react";
 import { requerirSesion } from "@/server/auth/current";
 import { municipioActual } from "@/server/tenant";
 import { obtenerTramite } from "@/server/queries";
-import { buttonVariants } from "@/components/ui/button";
+import { crearSolicitud } from "@/server/tramites/actions";
+import { BotonEnviar } from "@/components/mi-pangua/boton-enviar";
+import { formatoUSD } from "@/lib/format";
 
-/** Punto de entrada del motor de trámites. El formulario dinámico se implementa en la Fase 2. */
-export default async function Solicitar({ params }: { params: Promise<{ slug: string }> }) {
+export const metadata: Metadata = { title: "Nueva solicitud" };
+
+/** Paso 1–3 del flujo: servicio elegido + autenticación → creación del borrador (POST, nunca por GET). */
+export default async function Solicitar({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ predio?: string }> }) {
   const { slug } = await params;
+  const { predio } = await searchParams;
   await requerirSesion(`/mi-pangua/solicitar/${slug}`);
   const t = await obtenerTramite((await municipioActual()).id, slug);
   if (!t || t.modalidad !== "en_linea") notFound();
+  const total = t.tasas.reduce((a, x) => a + Number(x.monto), 0);
+  const docs = t.requisitos.length;
 
   return (
-    <div className="container max-w-2xl py-16 text-center">
-      <Construction aria-hidden="true" className="mx-auto size-12 text-institucional" />
-      <h1 className="mt-4 text-2xl font-bold">Solicitud de {t.nombre}</h1>
-      <p className="mt-3 text-noche-600">
-        El formulario dinámico, la carga de documentos y el envío en línea se habilitan en la <strong>Fase 2</strong> del prototipo
-        (motor de trámites). La configuración de este trámite ya está lista: {t.campos.length} campos y {t.requisitos.length} requisitos.
-      </p>
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Link href={`/tramites/${t.slug}`} className={buttonVariants({ variant: "contorno" })}>Ver requisitos</Link>
-        <Link href="/mi-pangua" className={buttonVariants()}>Ir a Mi Pangua</Link>
+    <div className="container max-w-2xl py-10">
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-tarjeta sm:p-8">
+        <FilePlus2 aria-hidden="true" className="size-10 text-institucional" />
+        <h1 className="mt-4 text-2xl font-bold">Nueva solicitud: {t.nombre}</h1>
+        <p className="mt-2 text-noche-600">{t.descripcion}</p>
+        <ol className="mt-6 space-y-3 text-sm">
+          <li className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-institucional text-xs font-bold text-white">1</span>Completa {t.campos.length} campos del formulario (puedes guardar como borrador).</li>
+          <li className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-institucional text-xs font-bold text-white">2</span>Adjunta los documentos requeridos ({docs} requisitos) en PDF, JPG o PNG.</li>
+          <li className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-institucional text-xs font-bold text-white">3</span>Envía la solicitud y recibe tu número de expediente.</li>
+          {total > 0 && <li className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-institucional text-xs font-bold text-white">4</span>Cuando el municipio lo indique, paga {formatoUSD(total)} (simulado).</li>}
+        </ol>
+        <form action={crearSolicitud} className="mt-8 flex flex-wrap gap-3">
+          <input type="hidden" name="slug" value={t.slug} />
+          {predio && <input type="hidden" name="predio" value={predio} />}
+          <BotonEnviar size="lg">Comenzar solicitud</BotonEnviar>
+          <Link href={`/tramites/${t.slug}`} className="inline-flex items-center gap-2 px-3 text-sm font-semibold text-institucional hover:underline"><ListChecks aria-hidden="true" className="size-4" /> Ver requisitos</Link>
+        </form>
+        <p className="mt-4 text-xs text-noche-600">Si ya tienes un borrador de este trámite, lo retomaremos.</p>
       </div>
     </div>
   );

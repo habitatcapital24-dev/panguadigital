@@ -16,15 +16,17 @@ Leyenda: `[x]` hecho y verificado · `[~]` parcial · `[ ]` pendiente.
 - [x] Catálogo de trámites por módulo (configurable desde BD)
 
 ## Fase 2 — Portal ciudadano
-- [ ] Motor de trámites: crear solicitud desde configuración (`tipos_tramite.config`)
-- [ ] Formularios dinámicos (definición JSON → React Hook Form + Zod)
-- [ ] Carga de documentos (almacenamiento privado local / Supabase Storage)
-- [ ] Mi Pangua completo: propiedades, trámites, documentos, pagos, notificaciones,
-      historial, privacidad; línea de tiempo por trámite
-- [ ] Catastro: consulta de predios, ficha catastral, mapa Leaflet con predios ficticios
-- [ ] Impuestos: consulta de obligaciones y pago simulado
-- [ ] Registro de la Propiedad: solicitud de certificado de gravámenes (simulado)
-- [ ] Flujo completo de permiso de construcción (ciudadano)
+- [x] Motor de trámites: borrador → envío con validación en BD (`app.enviar_expediente`)
+- [x] Formularios dinámicos (definición JSON → React Hook Form + Zod, mismo esquema en servidor)
+- [x] Carga de documentos (almacenamiento privado local, firma binaria, enlaces temporales firmados)
+- [x] Mi Pangua completo: resumen, trámites, propiedades, pagos, documentos, notificaciones,
+      actividad, perfil y privacidad; línea de tiempo por trámite
+- [x] Catastro: mis predios, ficha catastral (avalúos, linderos, historial), mapa Leaflet con predios ficticios
+- [x] Impuestos: obligaciones, recordatorio de vencimiento, pago simulado y comprobante
+- [x] Registro de la Propiedad: solicitud de certificado de gravámenes por el motor (emisión PDF: Fase 3)
+- [x] Flujo ciudadano del permiso de construcción: solicitar → adjuntar → enviar → subsanar → pagar
+- [ ] Ventanilla de inversiones: registrar también en `proyectos_inversion` (hoy solo genera expediente)
+- [ ] Historial registral autorizado y directorio comercial (pendientes, informativos por ahora)
 
 ## Fase 3 — Panel municipal
 - [ ] Bandeja de expedientes, asignación, revisión documental

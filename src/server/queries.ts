@@ -32,7 +32,7 @@ export async function obtenerServicio(municipioId: string, codigo: string) {
 }
 
 export type TramiteDetalle = TramiteResumen & {
-  id: string; plazo_dias_habiles: number | null; departamento: string | null; config: { etapas?: string[]; documento_resultado?: string | null };
+  id: string; plazo_dias_habiles: number | null; departamento: string | null; config: { etapas?: string[]; documento_resultado?: string | null; ruta_directa?: string | null };
   requisitos: { descripcion: string; obligatorio: boolean }[];
   tasas: { codigo: string; concepto: string; monto: string; base_legal: string | null }[];
   campos: { nombre: string; etiqueta: string; tipo: string; obligatorio: boolean; opciones?: string[] }[];
@@ -116,7 +116,7 @@ export async function resumenMiPangua(s: Sesion) {
          from usuarios u left join perfiles_ciudadanos p on p.usuario_id = u.id left join parroquias pa on pa.id = p.parroquia_id
         where u.id = auth.uid()`)).rows[0];
     const expedientes = (await tx.query<ExpedienteCiudadano>(
-      `select e.id, e.numero, e.estado, s.nombre as estado_nombre, t.nombre as tramite, t.slug, e.created_at, e.updated_at, e.fecha_limite,
+      `select e.id, e.numero, e.estado, s.nombre as estado_nombre, t.nombre as tramite, t.slug, e.created_at, e.updated_at, e.fecha_limite::text as fecha_limite,
               e.monto_total::text, p.clave_catastral, coalesce(array(select jsonb_array_elements_text(t.config->'etapas')), '{}') as etapas,
               coalesce((select json_agg(json_build_object('hacia_estado', ev.hacia_estado, 'comentario', ev.comentario, 'created_at', ev.created_at) order by ev.id)
                           from expediente_eventos ev where ev.expediente_id = e.id), '[]') as eventos,
@@ -132,7 +132,7 @@ export async function resumenMiPangua(s: Sesion) {
               (select a.valor_total::text from avaluos a where a.predio_id = p.id order by anio desc limit 1) as avaluo
          from predios p join parroquias pa on pa.id = p.parroquia_id order by p.clave_catastral`)).rows;
     const obligaciones = (await tx.query<{ concepto: string; anio: number; monto: string; vencimiento: string; estado: string; clave_catastral: string | null }>(
-      `select o.concepto, o.anio, o.monto::text, o.vencimiento, o.estado, p.clave_catastral
+      `select o.concepto, o.anio, o.monto::text, o.vencimiento::text, o.estado, p.clave_catastral
          from obligaciones_tributarias o left join predios p on p.id = o.predio_id
         where o.usuario_id = auth.uid() order by o.estado = 'pendiente' desc, o.vencimiento desc`)).rows;
     const notificaciones = (await tx.query<{ id: string; titulo: string; cuerpo: string; created_at: string; leida_at: string | null }>(
@@ -149,7 +149,7 @@ export async function resumenPanel(s: Sesion) {
       `select f.cargo, d.nombre as departamento from funcionarios f left join departamentos d on d.id = f.departamento_id where f.usuario_id = auth.uid()`)).rows[0];
     const bandeja = (await tx.query<{ id: string; numero: string; estado: string; estado_nombre: string; tramite: string; departamento: string | null; asignado: string | null; fecha_envio: string | null; fecha_limite: string | null }>(
       `select e.id, e.numero, e.estado, s.nombre as estado_nombre, t.nombre as tramite, d.nombre as departamento,
-              case when a.id is null then null else a.nombres || ' ' || a.apellidos end as asignado, e.fecha_envio, e.fecha_limite
+              case when a.id is null then null else a.nombres || ' ' || a.apellidos end as asignado, e.fecha_envio, e.fecha_limite::text as fecha_limite
          from expedientes e
          join tipos_tramite t on t.id = e.tipo_tramite_id
          join estados_tramite s on s.codigo = e.estado

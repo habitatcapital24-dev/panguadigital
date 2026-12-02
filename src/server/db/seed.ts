@@ -3,7 +3,7 @@ import type { PGlite, Transaction } from "@electric-sql/pglite";
 import { PERMISOS, ROLES, type Rol } from "@/lib/auth/permissions";
 import { cedulaFicticia } from "@/lib/validation/cedula";
 import {
-  DEMO_PASSWORD, DEPARTAMENTOS, FAQS, ID, MODULOS, NOTICIAS, PARROQUIAS, PREDIOS, TRAMITES, poligonoDemo, uid,
+  DEMO_PASSWORD, DEPARTAMENTOS, clasificarRequisito, FAQS, ID, MODULOS, NOTICIAS, PARROQUIAS, PREDIOS, TRAMITES, poligonoDemo, uid,
 } from "./seed-data";
 
 type Tx = Transaction | PGlite;
@@ -142,10 +142,12 @@ async function sembrarMunicipio(tx: Tx, id: string, o: MunicipioOpts) {
       `insert into tipos_tramite (municipio_id, servicio_id, departamento_id, slug, nombre, descripcion, palabras_clave, modalidad, plazo_dias_habiles, config)
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
       [id, servicios.get(t.modulo), deptos.get(t.depto), t.slug, t.nombre, t.descripcion, t.palabras, t.modalidad, t.plazo ?? null,
-        { etapas: t.etapas ?? [], documento_resultado: t.documentoResultado ?? null }]);
+        { etapas: t.etapas ?? [], documento_resultado: t.documentoResultado ?? null, ruta_directa: t.rutaDirecta ?? null }]);
     const tipoId = rows[0].id;
     for (const [i, r] of t.requisitos.entries()) {
-      await tx.query("insert into requisitos (municipio_id, tipo_tramite_id, descripcion, orden) values ($1,$2,$3,$4)", [id, tipoId, r, i + 1]);
+      const { esDocumento, obligatorio } = clasificarRequisito(r);
+      await tx.query("insert into requisitos (municipio_id, tipo_tramite_id, descripcion, es_documento, obligatorio, orden) values ($1,$2,$3,$4,$5,$6)",
+        [id, tipoId, r, esDocumento, obligatorio, i + 1]);
     }
     if (t.campos) {
       await tx.query("insert into formularios (municipio_id, tipo_tramite_id, esquema) values ($1,$2,$3)", [id, tipoId, { campos: t.campos }]);

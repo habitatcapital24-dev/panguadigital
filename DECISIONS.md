@@ -63,3 +63,29 @@ dependencias de red en build. Iconos `lucide-react` (SVG tree-shaken).
 **Decisión.** La descarga de navegadores de Playwright (~300 MB) se pospone a la fase de
 calidad. En fases 1–4 la verificación de interfaz se hace con el navegador integrado y
 pruebas Vitest de servidor/BD.
+
+## ADR-010 · Integridad de expedientes con triggers en la base (Fase 2)
+**Contexto.** RLS decide *qué filas* puede tocar un usuario, pero no *qué valores* escribe en ellas.
+**Decisión.** Triggers `security definer` que solo actúan cuando escribe el rol `authenticated`:
+`monto_total`, `departamento_id`, `codigo_verificacion` y fechas los calcula la plataforma; un predio
+solo puede asociarse si el usuario tiene titularidad vigente; un documento solo se vincula a requisitos
+de su propio trámite y siempre nace `pendiente`. Envío, subsanación y pagos son funciones de BD.
+**Consecuencia.** Aunque alguien llame a la base directamente (p. ej. con la API de Supabase), no puede
+falsificar montos, apropiarse de predios ajenos ni saltarse requisitos.
+
+## ADR-011 · Documentos privados y enlaces temporales
+**Decisión.** Archivos fuera de `/public` (`.data/archivos`, interfaz `Almacenamiento` lista para
+Supabase Storage). Tipo validado por firma binaria (no por extensión), 10 MB máx., nombre saneado,
+SHA-256 registrado. Descarga solo por `/api/documentos/[id]` con tres controles: sesión, firma HMAC
+ligada a documento + usuario + expiración de 5 min, y RLS. Cada descarga se audita.
+
+## ADR-012 · Pagos simulados dentro de la base
+**Decisión.** `app.pagar_expediente_simulado` / `app.pagar_obligacion_simulada` registran pago aprobado,
+comprobante correlativo (`CMP-AAAA-NNNNNN`), evento, auditoría y notificación en una sola transacción.
+El adaptador `ProveedorPagos` (TS) es el punto de reemplazo por un proveedor real (checkout + webhook
+firmado + conciliación). La interfaz nunca pide datos de tarjeta ni cuenta.
+
+## ADR-013 · Revalidación de sesión contra la base
+**Decisión.** Además de verificar el JWT, cada request comprueba que la cuenta siga `activa` y toma los
+roles actuales desde la BD. Suspender una cuenta o retirar un rol surte efecto inmediato.
+**Contexto.** Detectado en pruebas: tras reiniciar la base, un token antiguo seguía "abriendo" sesión.

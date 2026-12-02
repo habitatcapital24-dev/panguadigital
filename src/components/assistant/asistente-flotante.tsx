@@ -75,7 +75,7 @@ export function AsistenteFlotante() {
         onClick={() => setAbierto((v) => !v)}
         aria-expanded={abierto}
         aria-controls={id}
-        className="fixed bottom-4 right-4 z-50 flex h-14 items-center gap-2 rounded-full bg-institucional pl-4 pr-5 font-semibold text-white shadow-xl transition hover:bg-institucional-900 sm:bottom-6 sm:right-6"
+        className="no-imprimir fixed bottom-4 right-4 z-50 flex h-14 items-center gap-2 rounded-full bg-institucional pl-4 pr-5 font-semibold text-white shadow-xl transition hover:bg-institucional-900 sm:bottom-6 sm:right-6"
       >
         {abierto ? <X aria-hidden="true" className="size-5" /> : <Bot aria-hidden="true" className="size-6" />}
         <span>{abierto ? "Cerrar" : "PANGUA IA"}</span>
@@ -86,7 +86,7 @@ export function AsistenteFlotante() {
         role="dialog"
         aria-label="Asistente virtual PANGUA IA"
         hidden={!abierto}
-        className="fixed inset-x-2 bottom-20 z-50 max-h-[75vh] [&:not([hidden])]:flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl animate-subir sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[400px]"
+        className="no-imprimir fixed inset-x-2 bottom-20 z-50 max-h-[75vh] [&:not([hidden])]:flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl animate-subir sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-[400px]"
       >
         <header className="flex items-center gap-3 bg-noche px-4 py-3 text-white">
           <span className="flex size-9 items-center justify-center rounded-full bg-acento text-noche"><Bot aria-hidden="true" className="size-5" /></span>

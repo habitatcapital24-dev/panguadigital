@@ -23,3 +23,8 @@
   .seccion { @apply py-14 sm:py-20; }
   .etiqueta-seccion { @apply text-sm font-semibold uppercase tracking-wider text-institucional; }
 }
+
+@media print {
+  body > header, body > footer, .no-imprimir { display: none !important; }
+  body { background: #fff; }
+}

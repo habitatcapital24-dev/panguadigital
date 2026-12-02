@@ -1,12 +1,29 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { COOKIE_SESION, verificarSesion, type Sesion } from "@/lib/auth/session-token";
 import { tienePermiso, type Permiso } from "@/lib/auth/permissions";
+import { systemDb } from "@/server/db/client";
 
-export async function sesionActual(): Promise<Sesion | null> {
+/**
+ * Sesión vigente: token válido Y cuenta todavía activa en la base, con roles
+ * actuales. Así, suspender una cuenta o retirarle un rol surte efecto de
+ * inmediato aunque el token no haya expirado. Cacheado por request.
+ */
+export const sesionActual = cache(async (): Promise<Sesion | null> => {
   const jar = await cookies();
-  return verificarSesion(jar.get(COOKIE_SESION)?.value);
-}
+  const token = await verificarSesion(jar.get(COOKIE_SESION)?.value);
+  if (!token) return null;
+  const db = await systemDb();
+  const { rows } = await db.query<{ municipio_id: string; tipo: Sesion["tipo"]; roles: string[] }>(
+    `select u.municipio_id, u.tipo,
+            coalesce(array(select r.codigo from usuario_roles ur join roles r on r.id = ur.rol_id
+                            where ur.usuario_id = u.id and ur.municipio_id = u.municipio_id), '{}') as roles
+       from usuarios u where u.id = $1 and u.estado = 'activo'`, [token.sub]);
+  const u = rows[0];
+  if (!u || u.municipio_id !== token.municipio_id) return null;
+  return { ...token, tipo: u.tipo, roles: u.roles };
+});
 
 export async function requerirSesion(siguiente = "/mi-pangua"): Promise<Sesion> {
   const s = await sesionActual();

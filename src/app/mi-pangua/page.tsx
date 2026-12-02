@@ -19,7 +19,7 @@ export default async function MiPangua({ searchParams }: { searchParams: Promise
   const porPagar = obligaciones.filter((o) => o.estado === "pendiente");
 
   return (
-    <div className="bg-niebla">
+    <div>
       <div className="container py-8 sm:py-10">
         {sp.bienvenida && <p role="status" className="mb-6 rounded-xl border border-institucional/30 bg-institucional-50 p-4 text-sm font-medium text-institucional-900">¡Tu cuenta fue creada! Bienvenido a Mi Pangua.</p>}
         {sp.aviso === "sin-acceso" && <p role="alert" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">El panel municipal es solo para funcionarios autorizados.</p>}
@@ -55,7 +55,7 @@ export default async function MiPangua({ searchParams }: { searchParams: Promise
               <Card key={e.id}>
                 <CardHeader className="gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
-                    <CardTitle>{e.tramite}</CardTitle>
+                    <CardTitle><Link href={`/mi-pangua/tramites/${e.id}`} className="hover:underline">{e.tramite}</Link></CardTitle>
                     <p className="mt-1 text-sm text-noche-600">
                       {e.numero ?? "Borrador sin enviar"}{e.clave_catastral && ` · Predio ${e.clave_catastral}`}
                     </p>
@@ -73,12 +73,12 @@ export default async function MiPangua({ searchParams }: { searchParams: Promise
                 </CardContent>
               </Card>
             ))}
-            <p className="text-xs text-noche-600">Subsanación, carga de documentos y pago simulado se habilitan en la Fase 2 del prototipo.</p>
+            <Link href="/mi-pangua/tramites" className="enlace text-sm">Ver todos mis trámites</Link>
           </section>
 
           <div className="space-y-6">
             <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><Bell aria-hidden="true" className="size-5 text-institucional" /> Notificaciones</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Bell aria-hidden="true" className="size-5 text-institucional" /> <Link href="/mi-pangua/notificaciones" className="hover:underline">Notificaciones</Link></CardTitle></CardHeader>
               <CardContent>
                 {notificaciones.length === 0 ? <p className="text-sm text-noche-600">Sin notificaciones.</p> : (
                   <ul className="space-y-3">
@@ -95,7 +95,7 @@ export default async function MiPangua({ searchParams }: { searchParams: Promise
             </Card>
 
             <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><Home aria-hidden="true" className="size-5 text-institucional" /> Mis propiedades</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Home aria-hidden="true" className="size-5 text-institucional" /> <Link href="/mi-pangua/propiedades" className="hover:underline">Mis propiedades</Link></CardTitle></CardHeader>
               <CardContent>
                 {predios.length === 0 ? <p className="text-sm text-noche-600">No hay predios con titularidad verificada asociados a tu cuenta.</p> : (
                   <ul className="space-y-3">
@@ -112,7 +112,7 @@ export default async function MiPangua({ searchParams }: { searchParams: Promise
             </Card>
 
             <Card>
-              <CardHeader><CardTitle className="flex items-center gap-2"><Receipt aria-hidden="true" className="size-5 text-institucional" /> Mis obligaciones</CardTitle></CardHeader>
+              <CardHeader><CardTitle className="flex items-center gap-2"><Receipt aria-hidden="true" className="size-5 text-institucional" /> <Link href="/mi-pangua/pagos" className="hover:underline">Mis obligaciones</Link></CardTitle></CardHeader>
               <CardContent>
                 <ul className="space-y-2 text-sm">
                   {obligaciones.map((o, i) => (

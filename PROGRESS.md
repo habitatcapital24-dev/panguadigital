@@ -1,5 +1,41 @@
 # PROGRESS — Registro de avances
 
+## 2026-12-02 · Fase 2: Portal ciudadano — COMPLETADA (rama `fase-2`)
+
+### Implementado y verificado
+| Área | Detalle | Verificación |
+|---|---|---|
+| Migración 0003 | `requisito_id` en documentos, contadores correlativos, triggers de integridad, `enviar_expediente`, `subsanar_expediente`, pagos simulados, borrado controlado, actividad propia | 17 pruebas de BD ✅ |
+| Motor de trámites | Borrador (sin duplicados) → formulario dinámico → documentos → envío con validación de campos y documentos obligatorios en BD → número de expediente | Navegador ✅ (PAN-2026-000004) |
+| Formularios dinámicos | Esquema en `formularios.esquema` → mismo Zod en navegador y servidor; mensajes en español | Unidad ✅ + navegador ✅ |
+| Documentos | Carga por requisito, validación por firma binaria (rechazó HTML disfrazado de PDF), SHA-256, almacenamiento privado, descarga con enlace firmado de 5 min | Navegador ✅ (firma alterada → 403) |
+| Subsanación | Ver observaciones, adjuntar, responder → vuelve a revisión, observación marcada subsanada | Navegador ✅ (PAN-2026-000002) |
+| Pagos | Obligaciones con recordatorio de vencimiento, diálogo de confirmación, pago simulado, comprobante `CMP-…` con marca "DOCUMENTO DEMOSTRATIVO — SIN VALIDEZ LEGAL", imprimible | Navegador ✅ |
+| Catastro | Mis propiedades con mapa Leaflet/OSM, ficha catastral (superficies, linderos, avalúos, titularidad, historial, impuestos, trámites del predio, accesos a solicitudes con predio precargado) | Navegador ✅ |
+| Mi Pangua | 8 secciones con navegación: resumen, trámites, propiedades, pagos, documentos, notificaciones (marcar leídas), actividad, perfil y privacidad | Navegador ✅ (escritorio y 375 px) |
+| Sesión | Revalidación contra BD en cada request (cuenta activa + roles actuales) | Navegador ✅ |
+
+### Resultados de pruebas (ejecución real)
+- `npm test`: **60/60** (permisos 12 · RLS 21 · motor de trámites 17 · unidades Fase 2 10).
+- `npm run typecheck`: sin errores. `npm run build`: exitoso.
+
+### Errores encontrados y corregidos durante la verificación
+1. Token de una cuenta inexistente seguía abriendo sesión (datos protegidos por RLS, pero sesión aparente) → revalidación en BD (ADR-013).
+2. Mensajes "Required" en inglés para campos vacíos → validación obligatoria explícita en español.
+3. Fechas de calendario mostradas un día antes (UTC → Guayaquil) y recordatorio de vencimiento ausente → columnas `date` como texto y formato sin conversión de zona.
+4. Tamaño "0 KB" en archivos pequeños; confirmación de envío desaparecía → formato de tamaño y aviso persistente de "Solicitud recibida".
+
+### Limitaciones conocidas
+- La ventanilla de inversiones crea un expediente pero aún no un registro en `proyectos_inversion`.
+- Historial registral autorizado y directorio comercial: solo informativos.
+- Sin antivirus sobre archivos subidos (se valida tipo y tamaño). Previsto para producción.
+- Pago simulado siempre aprobado (no hay escenario de rechazo).
+- El navegador integrado no permite elegir archivos manualmente; la carga se probó inyectando archivos de prueba en el `input` real.
+
+### Próximo paso
+Fase 3: acciones del funcionario (tomar, observar, solicitar pago, aprobar/rechazar), PDF con QR y página
+pública de verificación, dashboard ejecutivo, gestión de usuarios/configuración y exportación de reportes.
+
 ## 2026-12-01 · Fase 1: Fundamentos — COMPLETADA
 
 ### Implementado y verificado

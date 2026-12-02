@@ -21,7 +21,7 @@ migraciones de `supabase/migrations/` y se siembran los datos de demostración. 
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo en el puerto 3100 |
-| `npm test` | Pruebas Vitest (incluye pruebas de seguridad RLS sobre Postgres real en memoria) |
+| `npm test` | 60 pruebas Vitest (incluye seguridad RLS y motor de trámites sobre Postgres real en memoria) |
 | `npm run typecheck` | Verificación de tipos TypeScript |
 | `npm run build` | Build de producción |
 | `npm run db:reset` | Borra la base local (detén antes el servidor); se resiembra al arrancar |
@@ -70,10 +70,10 @@ flowchart LR
 ```
 supabase/migrations/   SQL compatible con Supabase (esquema, funciones, RLS)
 db/local/              Shim de Supabase Auth solo para PGlite local
-src/app/               Rutas (público, /mi-pangua, /admin, /api/asistente)
+src/app/               Rutas (público, /mi-pangua/*, /admin, /api/asistente, /api/documentos)
 src/components/        UI (sistema de diseño en components/ui)
 src/lib/               Permisos, validación (Zod), formato
-src/server/            Acceso a datos, sesión, tenant, asistente IA, seed
+src/server/            Acceso a datos, sesión, tenant, asistente IA, seed, adaptadores (almacenamiento, pagos)
 tests/                 Vitest: permisos, validación y RLS
 ```
 

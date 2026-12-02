@@ -93,7 +93,9 @@ export default async function Tramite({ params }: Params) {
               </dd>
             </div></div>
           </dl>
-          {t.modalidad === "en_linea" ? (
+          {t.config.ruta_directa ? (
+            <Link href={t.config.ruta_directa} className={buttonVariants({ variant: "primario", size: "lg", className: "w-full" })}>Ir a Mi Pangua</Link>
+          ) : t.modalidad === "en_linea" ? (
             <Link href={`/mi-pangua/solicitar/${t.slug}`} className={buttonVariants({ variant: "primario", size: "lg", className: "w-full" })}>Iniciar solicitud</Link>
           ) : t.modalidad === "proximamente" ? (
             <p className="rounded-xl bg-niebla p-3 text-sm text-noche-600">Este trámite estará disponible en línea próximamente.</p>

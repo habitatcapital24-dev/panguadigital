@@ -13,14 +13,19 @@ export const ID = {
 };
 export const uid = (n: number) => `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
-export type CampoForm = {
-  nombre: string;
-  etiqueta: string;
-  tipo: "texto" | "texto_largo" | "numero" | "seleccion" | "fecha" | "predio";
-  obligatorio: boolean;
-  opciones?: string[];
-  ayuda?: string;
-};
+import type { CampoForm } from "@/lib/tramites/formulario";
+export type { CampoForm };
+
+/**
+ * Clasifica un requisito: ¿es un documento a adjuntar? ¿es obligatorio?
+ * Los requisitos que son datos (clave catastral, cuenta, descripción) se completan en el formulario.
+ */
+export function clasificarRequisito(descripcion: string): { esDocumento: boolean; obligatorio: boolean } {
+  const d = descripcion.toLowerCase();
+  const esDato = /^(clave catastral|cuenta en mi pangua|descripción del proyecto|ubicación referencial|datos de inscripción|dirección del establecimiento|clave catastral o datos)/.test(d);
+  const opcional = /\((si aplica|si existe|opcional)\)/.test(d);
+  return { esDocumento: !esDato, obligatorio: !opcional };
+}
 
 export type TramiteSeed = {
   slug: string;
@@ -36,6 +41,8 @@ export type TramiteSeed = {
   tasas?: { codigo: string; concepto: string; monto: number }[];
   etapas?: string[];
   documentoResultado?: string;
+  /** Servicios que no generan expediente (p. ej. pagar impuestos) llevan directo a su sección. */
+  rutaDirecta?: string;
 };
 
 export const DEPARTAMENTOS = [
@@ -94,7 +101,7 @@ export const TRAMITES: TramiteSeed[] = [
     palabras: ["rectificar", "error", "corregir", "ficha catastral"],
     requisitos: ["Cédula del titular", "Escritura demostrativa del predio", "Documento que sustente la corrección"],
     campos: [CAMPO_PREDIO, CAMPO_MOTIVO], etapas: ETAPAS_BASE },
-  { slug: "consulta-predios", modulo: "catastro", depto: "DCAT", modalidad: "informativo",
+  { slug: "consulta-predios", rutaDirecta: "/mi-pangua/propiedades", modulo: "catastro", depto: "DCAT", modalidad: "informativo",
     nombre: "Consulta de predios y mapa catastral", descripcion: "Consulta los predios asociados a tu cuenta y su ubicación en el mapa.",
     palabras: ["mapa", "predio", "consultar", "ubicacion", "linderos", "superficie"],
     requisitos: ["Cuenta en Mi Pangua con titularidad verificada"] },
@@ -119,11 +126,11 @@ export const TRAMITES: TramiteSeed[] = [
     requisitos: ["Escritura pública", "Certificado de gravámenes actualizado", "Pago de impuestos de alcabala (si aplica)"] },
 
   // ---------------- IMPUESTOS
-  { slug: "pago-impuesto-predial", modulo: "impuestos", depto: "DFIN", modalidad: "en_linea",
+  { slug: "pago-impuesto-predial", rutaDirecta: "/mi-pangua/pagos", modulo: "impuestos", depto: "DFIN", modalidad: "en_linea",
     nombre: "Pago de impuesto predial", descripcion: "Consulta y paga (simulado) el impuesto predial de tus predios.",
     palabras: ["impuesto", "predial", "pagar", "pago", "deuda", "tributo"],
     requisitos: ["Cuenta en Mi Pangua con titularidad verificada"] },
-  { slug: "consulta-obligaciones", modulo: "impuestos", depto: "DFIN", modalidad: "informativo",
+  { slug: "consulta-obligaciones", rutaDirecta: "/mi-pangua/pagos", modulo: "impuestos", depto: "DFIN", modalidad: "informativo",
     nombre: "Consulta de obligaciones municipales", descripcion: "Revisa tus obligaciones pendientes, vencimientos e historial de pagos.",
     palabras: ["obligaciones", "deudas", "vencimiento", "historial pagos", "comprobante"],
     requisitos: ["Cuenta en Mi Pangua"] },
