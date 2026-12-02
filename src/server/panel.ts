@@ -222,7 +222,7 @@ export async function configuracionPanel(s: Sesion) {
 }
 
 export async function auditoriaPanel(s: Sesion, f: { accion?: string; desde?: string; pagina?: number }) {
-  const pagina = Math.max(1, f.pagina ?? 1);
+  const pagina = Math.max(1, Math.min(1000, Math.trunc(f.pagina ?? 1) || 1));
   return withSession(claims(s), async (tx) => {
     const params: unknown[] = [];
     const cond: string[] = ["true"];

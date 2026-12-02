@@ -83,15 +83,15 @@ export default async function Tramite({ params }: Params) {
 
         <aside className="h-fit space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-tarjeta lg:sticky lg:top-32">
           <dl className="space-y-4 text-sm">
-            <div className="flex gap-3"><Monitor aria-hidden="true" className="size-5 text-institucional" /><div><dt className="font-semibold">Modalidad</dt><dd className="text-noche-600">{modalidad.etiqueta}</dd></div></div>
-            {t.plazo_dias_habiles && <div className="flex gap-3"><CalendarClock aria-hidden="true" className="size-5 text-institucional" /><div><dt className="font-semibold">Plazo referencial</dt><dd className="text-noche-600">{t.plazo_dias_habiles} días hábiles</dd></div></div>}
-            {t.departamento && <div className="flex gap-3"><Building2 aria-hidden="true" className="size-5 text-institucional" /><div><dt className="font-semibold">Responsable</dt><dd className="text-noche-600">{t.departamento}</dd></div></div>}
-            <div className="flex gap-3"><CircleDollarSign aria-hidden="true" className="size-5 text-institucional" /><div>
-              <dt className="font-semibold">Valor</dt>
-              <dd className="text-noche-600">
+            <div><dt className="flex items-center gap-2 font-semibold"><Monitor aria-hidden="true" className="size-5 shrink-0 text-institucional" />Modalidad</dt><dd className="pl-7 text-noche-600">{modalidad.etiqueta}</dd></div>
+            {t.plazo_dias_habiles && <div><dt className="flex items-center gap-2 font-semibold"><CalendarClock aria-hidden="true" className="size-5 shrink-0 text-institucional" />Plazo referencial</dt><dd className="pl-7 text-noche-600">{t.plazo_dias_habiles} días hábiles</dd></div>}
+            {t.departamento && <div><dt className="flex items-center gap-2 font-semibold"><Building2 aria-hidden="true" className="size-5 shrink-0 text-institucional" />Responsable</dt><dd className="pl-7 text-noche-600">{t.departamento}</dd></div>}
+            <div>
+              <dt className="flex items-center gap-2 font-semibold"><CircleDollarSign aria-hidden="true" className="size-5 shrink-0 text-institucional" />Valor</dt>
+              <dd className="pl-7 text-noche-600">
                 {t.tasas.length ? <>{formatoUSD(total)} <span className="block text-xs">{t.tasas.map((x) => x.concepto).join("; ")}</span></> : "Sin costo configurado"}
               </dd>
-            </div></div>
+            </div>
           </dl>
           {t.config.ruta_directa ? (
             <Link href={t.config.ruta_directa} className={buttonVariants({ variant: "primario", size: "lg", className: "w-full" })}>Ir a Mi Pangua</Link>

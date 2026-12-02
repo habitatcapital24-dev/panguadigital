@@ -1,5 +1,34 @@
 # PROGRESS — Registro de avances
 
+## 2026-12-02 · Fase 5: Calidad y despliegue — COMPLETADA (rama `fase-5`; `master` = Fase 4)
+
+### Resultados (ejecución real)
+- `npm run typecheck`: sin errores.
+- `npm test` (Vitest): **104/104**.
+- `npm run test:e2e` (Playwright, build de producción en el puerto 3200): **25/25**
+  - Ciclo completo del permiso de construcción con 4 actores (criterios de aceptación del proyecto).
+  - 8 escenarios de seguridad (ver [docs/seguridad.md](docs/seguridad.md)).
+  - Accesibilidad axe WCAG 2.2 AA en 25 páginas: **0 violaciones** tras correcciones; teclado ("saltar al contenido", foco visible).
+  - 3 pruebas móviles (Pixel 7): sin desbordes, menú, objetivos táctiles.
+
+### Implementado
+- Seguridad: revocación de sesión al cerrar sesión (migración 0008 + claim `ems`), CSP/HSTS/COOP en producción,
+  Next.js 15.5.25 → 15.5.29 (avisos críticos), paginación de auditoría acotada. Avisos de `zod` y `postcss` aceptados con justificación.
+- Accesibilidad: `<dl>` válido en la ficha de trámite; nombre accesible del botón "Salir" coherente con su texto.
+- Despliegue demostrativo: `Dockerfile` y `.dockerignore` (**no construido**: Docker no está instalado en este equipo).
+- Documentación en `docs/`: arquitectura (diagramas), manual de usuario, manual administrativo, despliegue,
+  seguridad, accesibilidad, costos, limitaciones, hoja de ruta a producción.
+
+### Errores encontrados y corregidos por las pruebas E2E
+1. Revocación: un token emitido en el mismo segundo del cierre seguía valiendo (resolución de `iat`) → claim en milisegundos.
+2. Accesibilidad: lista de definición mal formada en la ficha de trámite; botón "Salir" con nombre accesible distinto del visible.
+3. Selectores de prueba ambiguos (anunciador de rutas de Next.js con `role=alert`, textos repetidos) → selectores acotados.
+
+### Pendiente
+- Revisión manual de accesibilidad (lector de pantalla, zoom 200 %); Lighthouse; pruebas de carga; prueba de penetración externa.
+- Construir y probar la imagen Docker en un equipo con Docker.
+- Todo lo listado en [docs/hoja-de-ruta-produccion.md](docs/hoja-de-ruta-produccion.md) y [docs/limitaciones.md](docs/limitaciones.md).
+
 ## 2026-12-02 · Fase 4: Integraciones demostrativas — COMPLETADA (rama `fase-4`; `master` = Fase 3)
 
 ### Implementado y verificado

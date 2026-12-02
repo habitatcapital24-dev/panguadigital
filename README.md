@@ -108,3 +108,18 @@ No se ha desplegado públicamente. La guía para Supabase + Vercel se documentar
 | Pagos | Simulador (sin dinero real) | Requiere entidad financiera autorizada |
 | Registro de la Propiedad | Simulador con datos ficticios | Depende del mecanismo que autorice el Registro |
 | Firma electrónica | Documentos declarados "no firmados" | Proveedor acreditado de firma |
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [docs/arquitectura.md](docs/arquitectura.md) | Diagramas de componentes, secuencia, estados y modelo de datos |
+| [docs/manual-usuario.md](docs/manual-usuario.md) | Manual para la ciudadanía |
+| [docs/manual-administrativo.md](docs/manual-administrativo.md) | Manual para funcionarios (roles, bandeja, configuración) |
+| [docs/despliegue.md](docs/despliegue.md) | Instalación, despliegue demostrativo (Docker) y camino a producción |
+| [docs/seguridad.md](docs/seguridad.md) | Revisión de seguridad, controles y riesgos aceptados |
+| [docs/accesibilidad.md](docs/accesibilidad.md) | Auditoría de accesibilidad (WCAG 2.2 AA) |
+| [docs/costos.md](docs/costos.md) | Estimación de costos operativos |
+| [docs/limitaciones.md](docs/limitaciones.md) | Registro de limitaciones conocidas |
+| [docs/hoja-de-ruta-produccion.md](docs/hoja-de-ruta-produccion.md) | Pasos hacia producción |
+| [DECISIONS.md](DECISIONS.md) · [PROGRESS.md](PROGRESS.md) · [ROADMAP.md](ROADMAP.md) | Decisiones técnicas, avance y fases |

@@ -133,6 +133,8 @@ export async function cerrarSesion(): Promise<void> {
     const db = await systemDb();
     await db.query("insert into auditoria (municipio_id, usuario_id, accion, entidad, entidad_id) values ($1,$2::uuid,'sesion.cerrar','sesion',$2::text)",
       [s.municipio_id, s.sub]);
+    // Revoca en el servidor todos los tokens emitidos hasta ahora (todos los dispositivos).
+    await db.query("update usuarios set sesiones_validas_desde = now() where id = $1", [s.sub]);
   }
   (await cookies()).delete(COOKIE_SESION);
   redirect("/");

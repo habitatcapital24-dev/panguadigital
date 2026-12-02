@@ -52,11 +52,11 @@ Leyenda: `[x]` hecho y verificado · `[~]` parcial · `[ ]` pendiente.
 - [x] Capa de integración del Registro de la Propiedad (interfaz + simulador; sin asumir API oficial)
 
 ## Fase 5 — Calidad y despliegue
-- [~] Pruebas unitarias e integración (Vitest + RLS) — base creada
-- [ ] Pruebas E2E (Playwright) del flujo de permiso de construcción
-- [ ] Revisión de seguridad (OWASP ASVS nivel 1 como referencia)
-- [ ] Revisión de accesibilidad (axe + teclado + lector de pantalla)
-- [ ] Optimización de rendimiento (Lighthouse móvil)
-- [ ] Manuales de usuario y administrativo, diagrama de arquitectura
-- [ ] Guía de despliegue (Supabase + Vercel) — sin desplegar sin autorización
-- [ ] Estimación de costos operativos y hoja de ruta a producción
+- [x] Pruebas unitarias e integración (Vitest + RLS): 104
+- [x] Pruebas E2E (Playwright, build de producción): ciclo completo, seguridad, accesibilidad y móvil — 25
+- [x] Revisión de seguridad (OWASP ASVS N1 como referencia): revocación de sesión, CSP/HSTS, Next.js 15.5.29 — [docs/seguridad.md](docs/seguridad.md)
+- [~] Revisión de accesibilidad: axe sin violaciones en 25 páginas + teclado; **falta lector de pantalla y zoom 200 %**
+- [~] Rendimiento: JS inicial ≈103–145 kB por página (dashboard 248 kB por Recharts, carga diferida de mapa); **sin Lighthouse**
+- [x] Manuales de usuario y administrativo, diagramas de arquitectura
+- [x] Guía de despliegue (Docker demostrativo + camino a Supabase) — **Dockerfile sin construir; nada desplegado**
+- [x] Estimación de costos operativos, registro de limitaciones y hoja de ruta a producción

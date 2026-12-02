@@ -15,13 +15,14 @@ export const sesionActual = cache(async (): Promise<Sesion | null> => {
   const token = await verificarSesion(jar.get(COOKIE_SESION)?.value);
   if (!token) return null;
   const db = await systemDb();
-  const { rows } = await db.query<{ municipio_id: string; tipo: Sesion["tipo"]; roles: string[] }>(
-    `select u.municipio_id, u.tipo,
+  const { rows } = await db.query<{ municipio_id: string; tipo: Sesion["tipo"]; roles: string[]; desde: number | null }>(
+    `select u.municipio_id, u.tipo, (extract(epoch from u.sesiones_validas_desde) * 1000)::float8 desde,
             coalesce(array(select r.codigo from usuario_roles ur join roles r on r.id = ur.rol_id
                             where ur.usuario_id = u.id and ur.municipio_id = u.municipio_id), '{}') as roles
        from usuarios u where u.id = $1 and u.estado = 'activo'`, [token.sub]);
   const u = rows[0];
   if (!u || u.municipio_id !== token.municipio_id) return null;
+  if (u.desde != null && (token.emitidoMs ?? 0) <= u.desde) return null; // token emitido antes de un cierre de sesión
   return { ...token, tipo: u.tipo, roles: u.roles };
 });
 

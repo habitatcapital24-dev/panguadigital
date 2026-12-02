@@ -14,6 +14,8 @@ export type Sesion = {
   tipo: "ciudadano" | "funcionario";
   roles: string[];
   nombre: string;
+  /** Emisión del token en milisegundos (claim propio `ems`). Lo completa la verificación. */
+  emitidoMs?: number;
 };
 
 let avisado = false;
@@ -31,7 +33,9 @@ function clave(): Uint8Array {
 }
 
 export async function firmarSesion(s: Sesion): Promise<string> {
-  return new SignJWT({ ...s, role: "authenticated" })
+  const { emitidoMs: _ignorado, ...datos } = s;
+  // ems: instante de emisión con precisión de milisegundos (iat solo tiene segundos)
+  return new SignJWT({ ...datos, role: "authenticated", ems: Date.now() })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setIssuer("pangua-digital")
@@ -52,6 +56,7 @@ export async function verificarSesion(token: string | undefined): Promise<Sesion
       tipo: payload.tipo === "funcionario" ? "funcionario" : "ciudadano",
       roles: Array.isArray(payload.roles) ? payload.roles.map(String) : [],
       nombre: String(payload.nombre ?? ""),
+      emitidoMs: typeof payload.ems === "number" ? payload.ems : typeof payload.iat === "number" ? payload.iat * 1000 : 0,
     };
   } catch {
     return null;

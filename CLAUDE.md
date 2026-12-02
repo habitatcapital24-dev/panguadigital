@@ -62,6 +62,7 @@
 ```bash
 npm run dev        # http://localhost:3100 (crea .data/pglite y siembra datos demo)
 npm test           # Vitest (incluye pruebas RLS sobre PGlite en memoria)
+npm run test:e2e   # Playwright contra el build de producción (puerto 3200; requiere npx playwright install chromium)
 npm run typecheck
 npm run db:reset   # borra .data/pglite; se recrea y resiembra (con histórico ficticio; SEED_HISTORICO=0 lo omite)
 ```

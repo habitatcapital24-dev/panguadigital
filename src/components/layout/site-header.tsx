@@ -44,7 +44,7 @@ export async function SiteHeader() {
                 <LayoutDashboard /> {panel.etiqueta}
               </Link>
               <form action={cerrarSesion}>
-                <button type="submit" className={buttonVariants({ variant: "fantasma", size: "sm" })} aria-label={`Cerrar sesión de ${sesion.nombre}`}>
+                <button type="submit" className={buttonVariants({ variant: "fantasma", size: "sm" })} aria-label={`Salir (cerrar sesión de ${sesion.nombre})`}>
                   <LogOut /> Salir
                 </button>
               </form>

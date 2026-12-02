@@ -146,3 +146,19 @@ devuelve datos ficticios reproducibles por clave, marcados como simulados. Se mu
 ## ADR-022 · Zod 3.25
 **Decisión.** `@anthropic-ai/sdk` requiere `zod >= 3.25`. Se actualizó de 3.23.8 a 3.25.x (misma API v3); el
 esquema que consume el helper del SDK usa la subruta `zod/v4` incluida en ese paquete.
+
+## ADR-023 · Pruebas E2E contra el build de producción (Fase 5)
+**Decisión.** Playwright compila y levanta `next start` en el puerto 3200 con base y archivos de prueba nuevos
+(`scripts/e2e-servidor.mjs`, `NEXT_DIST_DIR=.next-e2e`), sin tocar el servidor de desarrollo. Así se prueban
+también las cabeceras de producción (CSP) y el comportamiento real del build. Un actor por contexto de navegador.
+
+## ADR-024 · CSP y HSTS solo en producción
+**Decisión.** CSP restrictiva (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, teselas de
+OSM como única imagen externa) con `'unsafe-inline'` en scripts por los scripts de arranque de Next.js; un CSP
+con nonce por petición queda en la hoja de ruta. En desarrollo no se envía (el servidor de desarrollo usa eval).
+
+## ADR-025 · Revocación de sesión al cerrar sesión
+**Decisión.** `usuarios.sesiones_validas_desde` se fija al cerrar sesión; los tokens emitidos antes (claim `ems`
+en milisegundos) se rechazan en cada petición. Equivale a "cerrar sesión en todos los dispositivos".
+**Contexto.** La primera versión comparaba `iat` (segundos) y la prueba E2E mostró que un token emitido en el
+mismo segundo seguía valiendo.
