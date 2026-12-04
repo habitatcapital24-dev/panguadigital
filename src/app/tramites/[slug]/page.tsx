@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Building2, CalendarClock, CircleDollarSign, FileText, ListChecks, Monitor } from "lucide-react";
+import { Building2, CalendarClock, CircleDollarSign, FileText, ListChecks, Monitor, Scale } from "lucide-react";
 import { municipioActual } from "@/server/tenant";
 import { obtenerTramite } from "@/server/queries";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { MODALIDAD } from "@/components/tramites/tarjeta-tramite";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { formatoUSD } from "@/lib/format";
+import { lineaTasa, resumirTasas } from "@/lib/tasas";
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -24,7 +24,8 @@ export default async function Tramite({ params }: Params) {
   if (!t) notFound();
 
   const modalidad = MODALIDAD[t.modalidad];
-  const total = t.tasas.reduce((a, x) => a + Number(x.monto), 0);
+  const valor = resumirTasas(t.tasas);
+  const normativa = t.config.normativa;
   const nombreEstado = new Map(t.estados.map((e) => [e.codigo, e.nombre]));
   const etapas = (t.config.etapas ?? []).filter((e) => nombreEstado.has(e));
 
@@ -89,9 +90,20 @@ export default async function Tramite({ params }: Params) {
             <div>
               <dt className="flex items-center gap-2 font-semibold"><CircleDollarSign aria-hidden="true" className="size-5 shrink-0 text-institucional" />Valor</dt>
               <dd className="pl-7 text-noche-600">
-                {t.tasas.length ? <>{formatoUSD(total)} <span className="block text-xs">{t.tasas.map((x) => x.concepto).join("; ")}</span></> : "Sin costo configurado"}
+                {t.tasas.length ? (
+                  <>
+                    <span className="font-medium text-noche">{valor.etiqueta}</span>
+                    <ul className="mt-1 space-y-1 text-xs">
+                      {t.tasas.map((x) => <li key={x.codigo}>{lineaTasa(x)}</li>)}
+                    </ul>
+                    {valor.variable && <span className="mt-1 block text-xs">El valor exacto se calcula al completar la solicitud.</span>}
+                  </>
+                ) : "Sin costo configurado"}
               </dd>
             </div>
+            {normativa && (
+              <div><dt className="flex items-center gap-2 font-semibold"><Scale aria-hidden="true" className="size-5 shrink-0 text-institucional" />Base normativa</dt><dd className="pl-7 text-noche-600">{normativa}</dd></div>
+            )}
           </dl>
           {t.config.ruta_directa ? (
             <Link href={t.config.ruta_directa} className={buttonVariants({ variant: "primario", size: "lg", className: "w-full" })}>Ir a Mi Pangua</Link>
@@ -100,7 +112,15 @@ export default async function Tramite({ params }: Params) {
           ) : t.modalidad === "proximamente" ? (
             <p className="rounded-xl bg-niebla p-3 text-sm text-noche-600">Este trámite estará disponible en línea próximamente.</p>
           ) : null}
-          <p className="text-xs leading-relaxed text-noche-600">Valores, plazos y requisitos son referenciales del prototipo demostrativo y no corresponden a ordenanzas vigentes.</p>
+          {normativa ? (
+            <p className="text-xs leading-relaxed text-noche-600">
+              Requisitos y valores tomados de ordenanzas públicas del cantón como referencia para el prototipo
+              {t.config.sbu ? ` (SBU USD ${t.config.sbu.valor}, ${t.config.sbu.anio})` : ""}. No es una liquidación oficial:
+              el GAD determina los valores definitivos. <Link href="/normativa" className="enlace">Ver normativa de referencia</Link>
+            </p>
+          ) : (
+            <p className="text-xs leading-relaxed text-noche-600">Valores, plazos y requisitos son referenciales del prototipo demostrativo y no corresponden a ordenanzas vigentes.</p>
+          )}
         </aside>
       </div>
     </>

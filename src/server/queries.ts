@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { tokens } from "@/lib/utils";
 import type { Sesion } from "@/lib/auth/session-token";
+import type { TasaVista } from "@/lib/tasas";
 import { withAnon, withSession } from "./db/session";
 
 // ---------------------------------------------------------------- Público
@@ -32,9 +33,11 @@ export async function obtenerServicio(municipioId: string, codigo: string) {
 }
 
 export type TramiteDetalle = TramiteResumen & {
-  id: string; plazo_dias_habiles: number | null; departamento: string | null; config: { etapas?: string[]; documento_resultado?: string | null; ruta_directa?: string | null };
+  id: string; plazo_dias_habiles: number | null; departamento: string | null;
+  config: { etapas?: string[]; documento_resultado?: string | null; ruta_directa?: string | null;
+    normativa?: string | null; sbu?: { anio: number; valor: number } | null };
   requisitos: { descripcion: string; obligatorio: boolean }[];
-  tasas: { codigo: string; concepto: string; monto: string; base_legal: string | null }[];
+  tasas: TasaVista[];
   campos: { nombre: string; etiqueta: string; tipo: string; obligatorio: boolean; opciones?: string[] }[];
   estados: { codigo: string; nombre: string }[];
 };
@@ -52,7 +55,8 @@ export async function obtenerTramite(municipioId: string, slug: string): Promise
     const requisitos = (await tx.query<{ descripcion: string; obligatorio: boolean }>(
       "select descripcion, obligatorio from requisitos where tipo_tramite_id = $1 order by orden", [t.id])).rows;
     const tasas = (await tx.query<TramiteDetalle["tasas"][number]>(
-      "select codigo, concepto, monto::text, base_legal from tasas where tipo_tramite_id = $1 order by codigo", [t.id])).rows;
+      `select codigo, concepto, monto::text, valor_unitario::text, campo_base, zona, formula, base_legal
+         from tasas where tipo_tramite_id = $1 order by (valor_unitario > 0), zona nulls first, codigo`, [t.id])).rows;
     const form = (await tx.query<{ esquema: { campos: TramiteDetalle["campos"] } }>(
       "select esquema from formularios where tipo_tramite_id = $1 and activo order by version desc limit 1", [t.id])).rows[0];
     const estados = (await tx.query<{ codigo: string; nombre: string }>("select codigo, nombre from estados_tramite order by orden")).rows;

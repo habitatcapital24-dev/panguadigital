@@ -28,6 +28,7 @@ export function SiteFooter({ municipio }: { municipio: string }) {
           <h2 className="mb-3 text-sm font-semibold text-white">Información</h2>
           <ul className="space-y-2 text-sm">
             <li><Link className="hover:text-white" href="/privacidad">Aviso de privacidad</Link></li>
+              <li><Link className="hover:text-white" href="/normativa">Normativa de referencia</Link></li>
             <li><Link className="hover:text-white" href="/#preguntas">Preguntas frecuentes</Link></li>
             <li><Link className="hover:text-white" href="/#contacto">Contacto</Link></li>
           </ul>

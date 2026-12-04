@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "db:reset": "tsx scripts/db-reset.ts",
     "test:e2e": "playwright test",
+    "e2e:servidor": "node scripts/e2e-servidor.mjs",
     "test:todo": "npm run typecheck && npm test && npm run test:e2e"
   },
   "dependencies": {

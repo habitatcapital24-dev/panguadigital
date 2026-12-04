@@ -40,7 +40,7 @@ beforeAll(async () => {
 describe("Integridad de expedientes creados por ciudadanos", () => {
   it("la plataforma recalcula monto, departamento y código aunque el cliente los falsifique", async () => {
     const e = await crearBorrador(MARIA, "permiso-construccion", { monto: 0.01, depto: "00000000-0000-4000-8000-000000000999", codigo: "FALSO123" });
-    expect(e.monto_total).toBe("45.00");
+    expect(e.monto_total).toBe("13.00"); // sin área todavía: solo los formularios (USD 3 + USD 10)
     expect(e.departamento_id).not.toBe("00000000-0000-4000-8000-000000000999");
     expect(e.codigo_verificacion).not.toBe("FALSO123");
   });
@@ -72,6 +72,44 @@ describe("Integridad de expedientes creados por ciudadanos", () => {
   });
 });
 
+describe("Tasas según la normativa de Pangua (SBU de referencia USD 482)", () => {
+  const monto = (id: string) => uno<{ m: string }>("select monto_total::text m from expedientes where id = $1", [id]).then((r) => r.m);
+  const calcular = (muni: string, slug: string, datos: Record<string, unknown>, clave: string | null) => uno<{ m: string }>(
+    `select app.calcular_monto_tramite(t.id, $3, (select id from predios where clave_catastral = $4))::text m
+       from tipos_tramite t where t.municipio_id = $1 and t.slug = $2`, [muni, slug, datos, clave]).then((r) => r.m);
+
+  it("el permiso de obra mayor cobra formularios más 0,33 % del SBU por m² y se recalcula al guardar el borrador", async () => {
+    const e = await crearBorrador(MARIA, "permiso-construccion");
+    const urbano = await predio("0501-01-002-0014");
+    await withSession(como(MARIA), (tx) => tx.query("update expedientes set predio_id = $1, datos = $2 where id = $3",
+      [urbano, { area_construir_m2: 120 }, e.id]), db);
+    // 3 + 10 + 120 × (0,6266 + 0,3374 + 0,6266) = 13 + 75,19 + 40,49 + 75,19
+    expect(await monto(e.id)).toBe("203.87");
+    await withSession(como(MARIA), (tx) => tx.query("update expedientes set datos = $1 where id = $2", [{ area_construir_m2: 90 }, e.id]), db);
+    expect(await monto(e.id)).toBe("156.15");
+  });
+
+  it("el IPRUS cobra 10 % del SBU en predio urbano y 8 % en rural", async () => {
+    expect(await calcular(ID.pangua, "informe-regulacion-urbana", {}, "0501-01-002-0014")).toBe("51.20");
+    expect(await calcular(ID.pangua, "informe-regulacion-urbana", {}, "0502-02-010-0003")).toBe("41.56");
+  });
+
+  it("el fraccionamiento cobra por lote según la zona", async () => {
+    expect(await calcular(ID.pangua, "fraccionamiento", { lotes: 4 }, "0501-01-002-0014")).toBe("237.36");
+    expect(await calcular(ID.pangua, "fraccionamiento", { lotes: 4 }, "0502-02-010-0003")).toBe("160.24");
+  });
+
+  it("valores no numéricos o manipulados no alteran el cálculo", async () => {
+    expect(await calcular(ID.pangua, "fraccionamiento", { lotes: "4; drop table tasas" }, "0501-01-002-0014")).toBe("6.00");
+    expect(await calcular(ID.pangua, "fraccionamiento", { lotes: "-4" }, "0501-01-002-0014")).toBe("6.00");
+    expect(await calcular(ID.pangua, "fraccionamiento", { lotes: "1e9" }, "0501-01-002-0014")).toBe("6.00");
+  });
+
+  it("otro municipio conserva sus propios valores demostrativos", async () => {
+    expect(await calcular(ID.valleVerde, "permiso-construccion", { area_construir_m2: 120 }, null)).toBe("45.00");
+  });
+});
+
 describe("Envío de solicitudes", () => {
   it("exige campos y documentos obligatorios, luego asigna número", async () => {
     const predioMaria = await predio("0501-01-002-0014");
@@ -86,7 +124,7 @@ describe("Envío de solicitudes", () => {
 
     const reqs = (await db.query<{ id: string }>(
       "select r.id from requisitos r join expedientes e on e.tipo_tramite_id = r.tipo_tramite_id where e.id = $1 and r.es_documento and r.obligatorio", [e.id])).rows;
-    expect(reqs.length).toBe(5);
+    expect(reqs.length).toBe(13); // Ordenanza N.º 26, art. 12 (dos requisitos son "si aplica")
     for (const r of reqs) await adjuntar(MARIA, e.id, r.id);
 
     await enviar();

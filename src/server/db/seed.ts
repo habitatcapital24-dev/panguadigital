@@ -5,7 +5,9 @@ import { cedulaFicticia } from "@/lib/validation/cedula";
 import { sembrarHistorico } from "./seed-historico";
 import {
   DEMO_PASSWORD, DEPARTAMENTOS, clasificarRequisito, FAQS, ID, MODULOS, NOTICIAS, PARROQUIAS, PREDIOS, TRAMITES, poligonoDemo, uid,
+  type TramiteSeed,
 } from "./seed-data";
+import { AJUSTES_PANGUA, CONOCIMIENTO_PANGUA, SBU_REFERENCIAL, TRAMITES_EXTRA_PANGUA } from "./normativa-pangua";
 
 type Tx = Transaction | PGlite;
 
@@ -67,12 +69,14 @@ export async function sembrar(db: PGlite, opciones: { historico?: boolean } = {}
 
     await sembrarMunicipio(tx, ID.pangua, {
       slug: "pangua", nombre: "Cantón Pangua", provincia: "Cotopaxi", parroquias: PARROQUIAS,
+      tramites: tramitesPangua(), conocimiento: CONOCIMIENTO_PANGUA,
       contacto: { telefono: "(03) 000-0000 (demostrativo)", correo: "contacto@demo.pangua.test",
         direccion: "Dirección referencial — El Corazón, Pangua, Cotopaxi", horario: "Lunes a viernes, 08:00 a 17:00" },
     });
     await sembrarMunicipio(tx, ID.valleVerde, {
       slug: "valle-verde", nombre: "Cantón Valle Verde (ficticio)", provincia: "Provincia Demo",
       parroquias: [{ codigo: "VV-01", nombre: "Valle Verde Centro", tipo: "urbana", lat: -0.5, lng: -78.5 }],
+      tramites: TRAMITES, conocimiento: [],
       contacto: { telefono: "(00) 000-0000", correo: "contacto@demo.valleverde.test", direccion: "Dirección ficticia", horario: "Lunes a viernes" },
     });
 
@@ -107,7 +111,34 @@ type MunicipioOpts = {
   slug: string; nombre: string; provincia: string;
   parroquias: { codigo: string; nombre: string; tipo: string; lat: number; lng: number }[];
   contacto: Record<string, string>;
+  tramites: TramiteSeed[];
+  conocimiento: typeof CONOCIMIENTO_PANGUA;
 };
+
+/** Catálogo base con los ajustes normativos de Pangua y sus trámites propios. */
+function tramitesPangua(): TramiteSeed[] {
+  const ajustados = TRAMITES.map((t) => {
+    const ajuste = AJUSTES_PANGUA[t.slug];
+    return ajuste ? { ...t, ...ajuste } : t;
+  });
+  const posicion = ajustados.findIndex((t) => t.slug === "permiso-remodelacion") + 1;
+  return [...ajustados.slice(0, posicion), ...TRAMITES_EXTRA_PANGUA, ...ajustados.slice(posicion)];
+}
+
+const unidadDe = (campo?: string) => (campo === "lotes" ? "lote" : campo?.includes("m2") ? "m²" : "unidad");
+
+/** Texto del valor de un trámite para la base de conocimiento. */
+function textoValor(t: TramiteSeed): string | null {
+  if (!t.tasas?.length) return null;
+  const partes = t.tasas.map((x) => {
+    const valor = x.valorUnitario ? `USD ${x.valorUnitario.toFixed(2)} por ${unidadDe(x.campoBase)}` : `USD ${x.monto.toFixed(2)}`;
+    const zona = x.zona ? ` (predio ${x.zona})` : "";
+    return `${x.concepto}${zona}: ${valor}${x.formula ? ` (${x.formula})` : ""}`;
+  });
+  return t.normativa
+    ? `Valor referencial con SBU USD ${SBU_REFERENCIAL.valor} (${SBU_REFERENCIAL.anio}): ${partes.join("; ")}. La liquidación oficial la emite el GAD.`
+    : `Valor demostrativo: ${partes.join("; ")}.`;
+}
 
 async function sembrarMunicipio(tx: Tx, id: string, o: MunicipioOpts) {
   await tx.query("insert into municipios (id, slug, nombre, provincia) values ($1,$2,$3,$4)", [id, o.slug, o.nombre, o.provincia]);
@@ -139,12 +170,13 @@ async function sembrarMunicipio(tx: Tx, id: string, o: MunicipioOpts) {
       [id, desde, hacia, actor, permiso]);
   }
 
-  for (const t of TRAMITES) {
+  for (const t of o.tramites) {
     const { rows } = await tx.query<{ id: string }>(
       `insert into tipos_tramite (municipio_id, servicio_id, departamento_id, slug, nombre, descripcion, palabras_clave, modalidad, plazo_dias_habiles, config)
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
       [id, servicios.get(t.modulo), deptos.get(t.depto), t.slug, t.nombre, t.descripcion, t.palabras, t.modalidad, t.plazo ?? null,
-        { etapas: t.etapas ?? [], documento_resultado: t.documentoResultado ?? null, ruta_directa: t.rutaDirecta ?? null }]);
+        { etapas: t.etapas ?? [], documento_resultado: t.documentoResultado ?? null, ruta_directa: t.rutaDirecta ?? null,
+          normativa: t.normativa ?? null, sbu: t.normativa ? SBU_REFERENCIAL : null }]);
     const tipoId = rows[0].id;
     for (const [i, r] of t.requisitos.entries()) {
       const { esDocumento, obligatorio } = clasificarRequisito(r);
@@ -155,8 +187,11 @@ async function sembrarMunicipio(tx: Tx, id: string, o: MunicipioOpts) {
       await tx.query("insert into formularios (municipio_id, tipo_tramite_id, esquema) values ($1,$2,$3)", [id, tipoId, { campos: t.campos }]);
     }
     for (const tasa of t.tasas ?? []) {
-      await tx.query("insert into tasas (municipio_id, tipo_tramite_id, codigo, concepto, monto, base_legal) values ($1,$2,$3,$4,$5,$6)",
-        [id, tipoId, tasa.codigo, tasa.concepto, tasa.monto, "Ordenanza demostrativa — valor referencial"]);
+      await tx.query(
+        `insert into tasas (municipio_id, tipo_tramite_id, codigo, concepto, monto, valor_unitario, campo_base, zona, formula, base_legal)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+        [id, tipoId, tasa.codigo, tasa.concepto, tasa.monto, tasa.valorUnitario ?? 0, tasa.campoBase ?? null, tasa.zona ?? null,
+          tasa.formula ?? null, tasa.baseLegal ?? "Ordenanza demostrativa — valor referencial"]);
     }
     // La aprobación de permisos de construcción exige el permiso específico de urbanismo.
     if (t.slug === "permiso-construccion") {
@@ -170,13 +205,19 @@ async function sembrarMunicipio(tx: Tx, id: string, o: MunicipioOpts) {
     const partes = [t.descripcion];
     if (t.requisitos.length) partes.push(`Requisitos: ${t.requisitos.join("; ")}.`);
     if (t.plazo) partes.push(`Plazo referencial: ${t.plazo} días hábiles.`);
-    if (t.tasas?.length) partes.push(`Valor demostrativo: ${t.tasas.map((x) => `USD ${x.monto.toFixed(2)} (${x.concepto})`).join("; ")}.`);
+    const valor = textoValor(t);
+    if (valor) partes.push(valor);
     partes.push(t.modalidad === "en_linea" ? "Se puede solicitar en línea desde Mi Pangua." :
       t.modalidad === "informativo" ? "Es un servicio informativo." : "Estará disponible en línea próximamente.");
     await tx.query(
       `insert into base_conocimiento (municipio_id, titulo, contenido, fuente, ruta, etiquetas, validado)
        values ($1,$2,$3,$4,$5,$6,true)`,
-      [id, t.nombre, partes.join(" "), `Catálogo de trámites demostrativo · ${t.nombre} (v1)`, `/tramites/${t.slug}`, t.palabras]);
+      [id, t.nombre, partes.join(" "), t.normativa ?? `Catálogo de trámites demostrativo · ${t.nombre} (v1)`, `/tramites/${t.slug}`, t.palabras]);
+  }
+  for (const k of o.conocimiento) {
+    await tx.query(
+      "insert into base_conocimiento (municipio_id, titulo, contenido, fuente, ruta, etiquetas, validado) values ($1,$2,$3,$4,$5,$6,true)",
+      [id, k.titulo, k.contenido, k.fuente, k.ruta, k.etiquetas]);
   }
 
   for (const [i, f] of FAQS.entries()) {
@@ -272,7 +313,7 @@ async function sembrarExpedientes(tx: Tx) {
     const { rows } = await tx.query<{ id: string }>(
       `insert into expedientes (municipio_id, numero, codigo_verificacion, tipo_tramite_id, solicitante_id, departamento_id, predio_id, estado, datos, asignado_a, monto_total, fecha_envio, fecha_limite)
        select $1, $2, $3, t.id, $5, t.departamento_id, p.id, $7, $8, $9,
-              coalesce((select sum(monto) from tasas where tipo_tramite_id = t.id), 0),
+              app.calcular_monto_tramite(t.id, $8, p.id),
               now() - ($10 || ' days')::interval, current_date + 10
          from tipos_tramite t, predios p
         where t.municipio_id = $1 and t.slug = $4 and p.municipio_id = $1 and p.clave_catastral = $6

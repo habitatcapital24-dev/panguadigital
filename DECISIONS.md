@@ -162,3 +162,18 @@ con nonce por petición queda en la hoja de ruta. En desarrollo no se envía (el
 en milisegundos) se rechazan en cada petición. Equivale a "cerrar sesión en todos los dispositivos".
 **Contexto.** La primera versión comparaba `iat` (segundos) y la prueba E2E mostró que un token emitido en el
 mismo segundo seguía valiendo.
+
+## ADR-026 · Normativa pública de Pangua como referencia y tasas por fórmula
+**Decisión.**
+- Requisitos, tasas y vigencias de 8 trámites (6 ajustados y 2 nuevos) del municipio Pangua salen de 3 ordenanzas públicas del GAD (tasas N.º 11, construcciones N.º 26 y fraccionamientos, 2024–2025).
+- Cada tasa es `monto fijo + valor_unitario × campo numérico`, con zona opcional (urbana/rural). El servidor calcula el valor con `app.calcular_monto_tramite()` y lo recalcula mientras el expediente es borrador.
+- Los porcentajes del SBU se convierten con un SBU de referencia configurable (USD 482, 2026).
+- Los ajustes viven en `normativa-pangua.ts` y solo se aplican a Pangua; el tenant ficticio conserva el catálogo genérico.
+
+**Contexto.**
+- Las ordenanzas cobran en % del SBU, por m² o por lote, y distinguen predio urbano y rural; un monto fijo no podía representarlo.
+- Son documentos públicos: usarlos como referencia no incorpora datos personales ni bases municipales.
+
+**Consecuencias.**
+- Las pantallas muestran la fórmula, la base legal y el aviso de que no es una liquidación oficial.
+- Las ambigüedades entre ordenanzas quedan documentadas en `docs/normativa-pangua.md` para que el GAD las confirme.

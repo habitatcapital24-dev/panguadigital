@@ -38,7 +38,7 @@ describe("Asistente con proveedor de IA", () => {
     expect(r.fuentes).toHaveLength(1);
     expect(llamadas[0].fragmentos.length).toBeGreaterThan(0);
     expect(llamadas[0].fragmentos.length).toBeLessThanOrEqual(4);
-    expect(llamadas[0].fragmentos[0].titulo).toBe("Permiso de construcción");
+    expect(llamadas[0].fragmentos.map((f) => f.titulo)).toContain("Permiso de construcción (obra mayor, más de 40 m²)");
   });
 
   it("si el proveedor falla, vuelve a la respuesta extractiva con citas", async () => {

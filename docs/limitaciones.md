@@ -3,8 +3,13 @@
 Estado al cierre de la Fase 5 (2026-12-02). Cada fase registra además sus hallazgos en [PROGRESS.md](../PROGRESS.md).
 
 ## Naturaleza del prototipo
-- Prototipo demostrativo, **sin autorización del GAD** y sin validez legal. Datos, valores, plazos y
-  requisitos son ficticios o referenciales; no corresponden a ordenanzas vigentes.
+- Prototipo demostrativo, **sin autorización del GAD** y sin validez legal. Personas, predios y expedientes
+  son ficticios. En Pangua, 8 trámites (6 ajustados y 2 nuevos) toman requisitos y tasas de 3 ordenanzas públicas como **referencia**
+  (ver [normativa-pangua.md](normativa-pangua.md)). Es una interpretación no validada por el GAD, con un SBU
+  de referencia que debe actualizarse cada año. Los demás valores son inventados.
+- Faltan por incorporar el PDOT/PUGS (zonificación por polígono), la ordenanza del Registro de la Propiedad y
+  el resto de las ordenanzas del cantón. Las exenciones de tasas no se aplican automáticamente.
+- En el panel solo se edita el monto fijo de una tasa; el valor por m² o por lote se cambia en la base de datos.
 - No se afirma cumplimiento de la LOPDP ni de otra normativa: requiere evaluación especializada.
 
 ## Plataforma

@@ -19,7 +19,7 @@ async function auditar(page: Page, ruta: string) {
   expect(resumen, `Violaciones de accesibilidad en ${ruta}`).toEqual([]);
 }
 
-const PUBLICAS = ["/", "/servicios", "/servicios/construccion", "/tramites/permiso-construccion", "/buscar?q=predial",
+const PUBLICAS = ["/", "/servicios", "/servicios/construccion", "/tramites/permiso-construccion", "/tramites/fraccionamiento", "/normativa", "/buscar?q=predial",
   "/consulta?numero=PAN-2026-000001&codigo=DEMO2026", "/ingresar", "/registro", "/verificar", "/privacidad"];
 
 for (const ruta of PUBLICAS) {

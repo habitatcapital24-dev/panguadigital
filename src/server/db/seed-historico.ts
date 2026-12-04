@@ -127,7 +127,14 @@ export async function sembrarHistorico(tx: Tx, hash: string, ahora = new Date())
     const envio = T0 - Math.pow(rnd(), 1.3) * 365 * DIA - rnd() * 8 * 3600_000 - 2 * 3600_000;
     const plazoCal = Math.ceil((t.plazo ?? 10) * 7 / 5);
     const duracion = plazoCal * (0.3 + rnd() * 1.2) * DIA;
-    const monto = Number(t.monto);
+    const datos = t.slug === "permiso-construccion"
+      ? { tipo_obra: "Vivienda unifamiliar", area_construir_m2: Math.round(60 + rnd() * 200), pisos: 1 + Math.floor(rnd() * 3), profesional: "Arq. Demo", descripcion: "Proyecto demostrativo." }
+      : t.slug === "ventanilla-inversiones"
+        ? { tipo_proyecto: TIPOS_PROYECTO[Math.floor(rnd() * TIPOS_PROYECTO.length)], titulo: `Proyecto demostrativo ${k}`, inversion_estimada: Math.round(50_000 + rnd() * 900_000), empleos: Math.round(5 + rnd() * 60), descripcion: "Propuesta ficticia." }
+        : {};
+    // Mismo cálculo que la plataforma: monto fijo + valores por m²/lote y por zona del predio
+    const monto = Number((await tx.query<{ m: string }>("select app.calcular_monto_tramite($1, $2, $3)::text m",
+      [t.id, datos, t.con_predio ? c.predio : null])).rows[0].m);
     const resuelto = envio + duracion < T0 - DIA;
     const oficial = uid(OFICIAL_POR_DEPTO[t.depto] ?? 17);
 
@@ -164,11 +171,6 @@ export async function sembrarHistorico(tx: Tx, hash: string, ahora = new Date())
 
     const anio = anioDe(envio);
     const numero = siguiente("PAN", anio, anio === 2026 ? 100 : 0);
-    const datos = t.slug === "permiso-construccion"
-      ? { tipo_obra: "Vivienda unifamiliar", area_construir_m2: Math.round(60 + rnd() * 200), pisos: 1 + Math.floor(rnd() * 3), profesional: "Arq. Demo", descripcion: "Proyecto demostrativo." }
-      : t.slug === "ventanilla-inversiones"
-        ? { tipo_proyecto: TIPOS_PROYECTO[Math.floor(rnd() * TIPOS_PROYECTO.length)], titulo: `Proyecto demostrativo ${k}`, inversion_estimada: Math.round(50_000 + rnd() * 900_000), empleos: Math.round(5 + rnd() * 60), descripcion: "Propuesta ficticia." }
-        : {};
     const { rows } = await tx.query<{ id: string }>(
       `insert into expedientes (municipio_id, numero, tipo_tramite_id, solicitante_id, departamento_id, predio_id, estado, datos, asignado_a,
                                 monto_total, fecha_envio, fecha_limite, fecha_resolucion, created_at, updated_at)

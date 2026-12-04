@@ -8,6 +8,8 @@ import { tienePermiso } from "@/lib/auth/permissions";
 import { FormAccion } from "@/components/panel/form-accion";
 import { BotonEnviar } from "@/components/mi-pangua/boton-enviar";
 import { Badge } from "@/components/ui/badge";
+import { formatoUSD } from "@/lib/format";
+import { unidadCampo } from "@/lib/tasas";
 
 export const metadata: Metadata = { title: "Configuración" };
 
@@ -60,8 +62,12 @@ export default async function Configuracion({ searchParams }: { searchParams: Pr
             {c.tasas.filter((x) => x.tipo_tramite_id === sel.id).map((t) => (
               <FormAccion key={t.id} accion={actualizarTasa} ocultos={{ id: t.id }} etiqueta="Guardar" tamano="sm" variante="contorno" className="mt-3 border-t border-slate-100 pt-3">
                 <div className="flex flex-wrap items-end gap-3">
-                  <div className="min-w-0 flex-1"><p className="text-sm font-medium">{t.concepto}</p><p className="text-xs text-noche-600">{t.codigo} · {t.base_legal}</p></div>
-                  <div><label htmlFor={`m-${t.id}`} className="mb-1 block text-xs font-semibold">Monto USD</label><input id={`m-${t.id}`} name="monto" type="number" step="0.01" min={0} max={100000} defaultValue={t.monto} disabled={!tasasOk} className="h-10 w-32 rounded-lg border border-slate-300 px-2 text-sm" /></div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium">{t.concepto}{t.zona && <span className="text-noche-600"> (predio {t.zona})</span>}</p>
+                    <p className="text-xs text-noche-600">{t.codigo} · {t.base_legal}</p>
+                    {Number(t.valor_unitario) > 0 && <p className="text-xs text-noche-600">Más {formatoUSD(t.valor_unitario)} por {unidadCampo(t.campo_base)}{t.formula && ` (${t.formula})`}; el valor unitario se ajusta en la base de datos.</p>}
+                  </div>
+                  <div><label htmlFor={`m-${t.id}`} className="mb-1 block text-xs font-semibold">{Number(t.valor_unitario) > 0 ? "Monto fijo USD" : "Monto USD"}</label><input id={`m-${t.id}`} name="monto" type="number" step="0.01" min={0} max={100000} defaultValue={t.monto} disabled={!tasasOk} className="h-10 w-32 rounded-lg border border-slate-300 px-2 text-sm" /></div>
                 </div>
               </FormAccion>
             ))}

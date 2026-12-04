@@ -214,8 +214,10 @@ export async function configuracionPanel(s: Sesion) {
       `select t.id, t.slug, t.nombre, s.nombre servicio, t.modalidad, t.plazo_dias_habiles, t.activo, d.nombre departamento
          from tipos_tramite t join catalogo_servicios s on s.id = t.servicio_id left join departamentos d on d.id = t.departamento_id
         where t.municipio_id = app.municipio_actual() order by s.orden, t.nombre`)).rows,
-    tasas: (await tx.query<{ id: string; tipo_tramite_id: string | null; codigo: string; concepto: string; monto: string; base_legal: string | null }>(
-      "select id, tipo_tramite_id, codigo, concepto, monto::text, base_legal from tasas where municipio_id = app.municipio_actual() order by codigo")).rows,
+    tasas: (await tx.query<{ id: string; tipo_tramite_id: string | null; codigo: string; concepto: string; monto: string; base_legal: string | null;
+      valor_unitario: string; campo_base: string | null; zona: string | null; formula: string | null }>(
+      `select id, tipo_tramite_id, codigo, concepto, monto::text, base_legal, valor_unitario::text, campo_base, zona, formula
+         from tasas where municipio_id = app.municipio_actual() order by codigo`)).rows,
     requisitos: (await tx.query<{ id: string; tipo_tramite_id: string; descripcion: string; es_documento: boolean; obligatorio: boolean; orden: number }>(
       "select id, tipo_tramite_id, descripcion, es_documento, obligatorio, orden from requisitos where municipio_id = app.municipio_actual() order by orden")).rows,
   }));

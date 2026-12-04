@@ -7,7 +7,7 @@ import { municipioActual } from "@/server/tenant";
 import { obtenerTramite } from "@/server/queries";
 import { crearSolicitud } from "@/server/tramites/actions";
 import { BotonEnviar } from "@/components/mi-pangua/boton-enviar";
-import { formatoUSD } from "@/lib/format";
+import { resumirTasas } from "@/lib/tasas";
 
 export const metadata: Metadata = { title: "Nueva solicitud" };
 
@@ -18,7 +18,7 @@ export default async function Solicitar({ params, searchParams }: { params: Prom
   await requerirSesion(`/mi-pangua/solicitar/${slug}`);
   const t = await obtenerTramite((await municipioActual()).id, slug);
   if (!t || t.modalidad !== "en_linea") notFound();
-  const total = t.tasas.reduce((a, x) => a + Number(x.monto), 0);
+  const valor = resumirTasas(t.tasas);
   const docs = t.requisitos.length;
 
   return (
@@ -31,7 +31,10 @@ export default async function Solicitar({ params, searchParams }: { params: Prom
           <li className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-institucional text-xs font-bold text-white">1</span>Completa {t.campos.length} campos del formulario (puedes guardar como borrador).</li>
           <li className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-institucional text-xs font-bold text-white">2</span>Adjunta los documentos requeridos ({docs} requisitos) en PDF, JPG o PNG.</li>
           <li className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-institucional text-xs font-bold text-white">3</span>Envía la solicitud y recibe tu número de expediente.</li>
-          {total > 0 && <li className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-institucional text-xs font-bold text-white">4</span>Cuando el municipio lo indique, paga {formatoUSD(total)} (simulado).</li>}
+          {t.tasas.length > 0 && <li className="flex gap-3"><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-institucional text-xs font-bold text-white">4</span>
+            {valor.variable
+              ? `Cuando el municipio lo indique, paga el valor calculado con tus datos: ${valor.etiqueta.charAt(0).toLowerCase()}${valor.etiqueta.slice(1)} (simulado).`
+              : `Cuando el municipio lo indique, paga ${valor.etiqueta} (simulado).`}</li>}
         </ol>
         <form action={crearSolicitud} className="mt-8 flex flex-wrap gap-3">
           <input type="hidden" name="slug" value={t.slug} />

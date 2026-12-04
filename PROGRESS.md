@@ -1,5 +1,26 @@
 # PROGRESS — Registro de avances
 
+## 2026-12-03 · Normativa de Pangua como referencia (rama `normativa-pangua`; `master` = Fase 5)
+
+### Resultados (ejecución real)
+- `npm run typecheck`: sin errores.
+- `npm test` (Vitest): **109/109** (5 nuevas: tasas calculadas según la ordenanza, zona urbana/rural, valores maliciosos, Valle Verde sin cambios).
+- `npm run test:e2e`: **27/27**. Incluye el ciclo completo del permiso con 13 documentos obligatorios y pago de USD 203,87 (120 m²), y axe en `/normativa` y `/tramites/fraccionamiento`.
+- Revisión en navegador (build de producción, base nueva en `.data/e2e`): ficha del permiso con desglose de tasas y base normativa; página `/normativa`; sin errores de consola.
+
+### Implementado
+- 3 ordenanzas públicas copiadas en `docs/normativa/fuentes/` (ORD-11 de tasas leída con OCR y tablas comprobadas contra la imagen; ORD-26 de construcciones; ordenanza de fraccionamientos).
+- Migración 0009: tasas por fórmula (`monto + valor_unitario × campo`, con zona opcional), calculadas en el servidor mientras el expediente está en borrador.
+- Solo en Pangua: 6 trámites ajustados (requisitos, tasas en % del SBU USD 482, plazos y vigencias) y 2 nuevos informativos; obra menor y fraccionamiento pasan a «en línea».
+- PANGUA IA cita la ordenanza como fuente y suma 8 fragmentos de conocimiento.
+- Página pública `/normativa`, enlace en el pie y [docs/normativa-pangua.md](docs/normativa-pangua.md); ADR-026.
+- Script `npm run e2e:servidor` para revisar el build de E2E sin tocar la base de desarrollo.
+
+### Pendiente
+- Las otras 13 ordenanzas (en el proyecto de claude.ai, no accesible desde aquí), PDOT/PUGS y la ordenanza del Registro de la Propiedad.
+- Confirmar con el GAD los 6 puntos de [docs/normativa-pangua.md](docs/normativa-pangua.md) y el SBU vigente.
+- La base de desarrollo (`.data/pglite`) conserva la siembra anterior: `npm run db:reset` para ver los cambios en `npm run dev`.
+
 ## 2026-12-02 · Fase 5: Calidad y despliegue — COMPLETADA (rama `fase-5`; `master` = Fase 4)
 
 ### Resultados (ejecución real)

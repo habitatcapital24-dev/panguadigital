@@ -29,12 +29,11 @@ test("ciclo completo del permiso de construcción", async ({ browser }) => {
   await c.getByRole("button", { name: "Guardar borrador" }).click();
   await expect(c.getByRole("status").filter({ hasText: "Borrador guardado." })).toBeVisible();
 
-  // 5. Adjunta los cinco documentos obligatorios
-  const requisitos = ["Cédula del propietario", "Certificado de informe de regulación urbana vigente",
-    "Planos arquitectónicos firmados por profesional responsable (PDF)", "Planos estructurales (PDF)",
-    "Comprobante de pago del impuesto predial del año en curso"];
-  for (const [i, r] of requisitos.entries()) {
-    const fila = c.locator("li").filter({ hasText: r }).first();
+  // 5. Adjunta los 13 documentos obligatorios de la Ordenanza N.º 26, art. 12 (los "si aplica" se omiten)
+  const filas = c.locator("li").filter({ has: c.locator("input[type=file]") }).filter({ hasNotText: "(si aplica)" });
+  await expect(filas).toHaveCount(13);
+  for (let i = 0; i < 13; i++) {
+    const fila = filas.nth(i);
     await fila.locator("input[type=file]").setInputFiles(pdfPrueba(`documento-${i + 1}.pdf`));
     await expect(fila.getByText(`documento-${i + 1}.pdf`)).toBeVisible();
   }
@@ -70,7 +69,8 @@ test("ciclo completo del permiso de construcción", async ({ browser }) => {
   await expect(f.getByText("Pendiente de pago").first()).toBeVisible();
 
   await c.reload();
-  await c.getByRole("button", { name: "Pagar $45,00" }).click();
+  // 120 m² en predio urbano: USD 13 en formularios + 0,33 % del SBU (USD 482) por m²
+  await c.getByRole("button", { name: "Pagar $203,87" }).click();
   await c.getByRole("dialog").getByRole("button", { name: "Confirmar pago" }).click();
   await expect(c).toHaveURL(/\/mi-pangua\/pagos\/[0-9a-f-]{36}$/);
   await expect(c.getByText(/CMP-\d{4}-\d{6}/)).toBeVisible();
@@ -106,7 +106,7 @@ test("ciclo completo del permiso de construcción", async ({ browser }) => {
   const admin = await actor(browser, CUENTAS.admin);
   await admin.page.goto("/admin/dashboard");
   const hoy = admin.page.locator("div").filter({ has: admin.page.getByText("Recaudado hoy", { exact: true }) }).last();
-  await expect(hoy).toContainText("$45,00");
+  await expect(hoy).toContainText("$203,87");
   await expect(admin.page.locator("div").filter({ has: admin.page.getByText("Permisos de construcción", { exact: true }) }).last()).toContainText("1 aprobados");
 
   for (const ctx of [ciudadana.contexto, planif.contexto, publico, admin.contexto]) await ctx.close();

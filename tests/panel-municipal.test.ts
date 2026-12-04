@@ -145,13 +145,13 @@ describe("Asignación, conciliación y cuentas", () => {
 
 describe("Configuración auditada", () => {
   it("finanzas ajusta tasas; catastro no; cada cambio queda auditado", async () => {
-    const tasa = (await fila<{ id: string }>("select id from tasas where codigo = 'PU-PC' and municipio_id = $1", [ID.pangua])).id;
+    const tasa = (await fila<{ id: string }>("select id from tasas where codigo = 'PC-FORM-PLANOS' and municipio_id = $1", [ID.pangua])).id;
     const sinPermiso = await q(CATASTRO, "update tasas set monto = 1 where id = $1 returning id", [tasa]);
     expect(sinPermiso.rows).toHaveLength(0);
     await q(FINANZAS, "update tasas set monto = 50 where id = $1", [tasa]);
     const aud = await q<{ detalle: { antes: { monto: number }; despues: { monto: number } } }>(AUDITOR,
       "select detalle from auditoria where accion = 'config.update' and entidad = 'tasas' and entidad_id = $1", [tasa]);
-    expect(aud.rows[0].detalle.antes.monto).toBe(45);
+    expect(aud.rows[0].detalle.antes.monto).toBe(10);
     expect(aud.rows[0].detalle.despues.monto).toBe(50);
   });
 

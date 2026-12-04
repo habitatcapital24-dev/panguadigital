@@ -1,8 +1,9 @@
 /**
  * DATOS FICTICIOS DE DEMOSTRACIÓN.
- * Valores, plazos y requisitos son REFERENCIALES para el prototipo y no
- * corresponden a ordenanzas vigentes del GAD de Pangua ni de otro municipio.
- * Los nombres de parroquias son datos geográficos públicos; todo lo demás es inventado.
+ * Este catálogo base es genérico: sus valores, plazos y requisitos son referenciales e inventados.
+ * Para el cantón Pangua, `normativa-pangua.ts` reemplaza algunos trámites con requisitos y tasas
+ * tomados de ordenanzas públicas del GAD (como referencia, sin validez legal).
+ * Los nombres de parroquias son datos geográficos públicos; personas, predios y montos son inventados.
  */
 
 export const DEMO_PASSWORD = "Demo.Pangua.2026";
@@ -27,6 +28,12 @@ export function clasificarRequisito(descripcion: string): { esDocumento: boolean
   return { esDocumento: !esDato, obligatorio: !opcional };
 }
 
+/** Tasa = monto fijo + valorUnitario × campo numérico del formulario; `zona` limita a predios urbanos o rurales. */
+export type TasaSeed = {
+  codigo: string; concepto: string; monto: number;
+  valorUnitario?: number; campoBase?: string; zona?: "urbana" | "rural"; formula?: string; baseLegal?: string;
+};
+
 export type TramiteSeed = {
   slug: string;
   modulo: string;
@@ -38,11 +45,13 @@ export type TramiteSeed = {
   palabras: string[];
   requisitos: string[];
   campos?: CampoForm[];
-  tasas?: { codigo: string; concepto: string; monto: number }[];
+  tasas?: TasaSeed[];
   etapas?: string[];
   documentoResultado?: string;
   /** Servicios que no generan expediente (p. ej. pagar impuestos) llevan directo a su sección. */
   rutaDirecta?: string;
+  /** Normativa en la que se basan requisitos y tasas (solo trámites ajustados a ordenanzas reales). */
+  normativa?: string;
 };
 
 export const DEPARTAMENTOS = [
