@@ -1,5 +1,37 @@
 # PROGRESS — Registro de avances
 
+## 2026-12-03 · Normativa de Pangua, segunda entrega: predial, seguridad, Registro y agua
+
+### Resultados (ejecución real)
+- `npm run typecheck`: sin errores.
+- `npm test` (Vitest): **120/120** (11 nuevas en `tests/calculos-pangua.test.ts`).
+- `npm run test:e2e`: **30/30**. Incluye la calculadora (flujo, valores inválidos en la URL y axe) y el desglose del predial en «Mis pagos», también auditado con axe.
+- Revisión en navegador a 375 px: calculadora sin desborde horizontal; el predial rural de USD 31.000 da USD 34,07.
+- La primera corrida E2E falló por el limitador de inicio de sesión: 20 por IP en 15 minutos, y la suite ya usaba exactamente 20. Se evitó añadir otro inicio de sesión en lugar de relajar el límite.
+
+### Implementado
+- 10 PDF recibidos (`PLATAFORMA PANGUA`): 3 eran idénticos a los ya incorporados (SHA-256) y 7 se copiaron a `docs/normativa/fuentes/`. La N.º 152 del Registro de la Propiedad estaba escaneada: se leyó con OCR y sus tablas se comprobaron contra la imagen.
+- `src/lib/calculos-pangua.ts` (funciones puras):
+  - predial urbano (N.º 31) y rural por tramos (N.º 30);
+  - tasa de seguridad ciudadana (N.º 20);
+  - descuento urbano por pronto pago;
+  - aranceles del Registro por cuantía e hipotecas (N.º 152);
+  - planilla de agua por rangos (N.º 13).
+- Migración 0010: `detalle` y `base_legal` en `obligaciones_tributarias`. El predial 2026 de Pangua se siembra con su desglose, que se muestra en «Mis pagos» y en la ficha del predio.
+- Catálogo de Pangua:
+  - certificado de avalúos (requisitos y 8 días);
+  - certificados del Registro con su base legal;
+  - inscripción de escrituras con la tabla de aranceles;
+  - patente con la tasa de seguridad de 1 por mil del patrimonio;
+  - 2 trámites informativos nuevos: certificado de bienes y tarifas de agua.
+- PANGUA IA: 8 fragmentos nuevos (16 en total).
+- Calculadora pública `/normativa/calculadora`; ADR-027; [docs/normativa-pangua.md](docs/normativa-pangua.md) con 12 puntos por confirmar.
+
+### Pendiente
+- Anexos del PUGS (polígonos, lote mínimo, COS, alturas), ordenanza de patentes y ordenanza sustitutiva de agua potable de 2024.
+- El pago simulado no aplica descuentos, recargos, mora ni exenciones; la ordenanza no fija el «recargo de ley».
+- `npm run db:reset` para ver los cambios en la base de desarrollo.
+
 ## 2026-12-03 · Normativa de Pangua como referencia (rama `normativa-pangua`; `master` = Fase 5)
 
 ### Resultados (ejecución real)

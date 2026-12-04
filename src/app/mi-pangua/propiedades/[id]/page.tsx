@@ -5,6 +5,7 @@ import { FileSearch, History, PencilLine, Ruler, ScrollText } from "lucide-react
 import { requerirSesion } from "@/server/auth/current";
 import { fichaPredio } from "@/server/mi-pangua";
 import { MapaPredios } from "@/components/mi-pangua/mapa-predios";
+import { DesgloseObligacion } from "@/components/mi-pangua/desglose-obligacion";
 import { BotonPagar } from "@/components/mi-pangua/boton-pagar";
 import { Badge, EstadoBadge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -108,9 +109,12 @@ export default async function FichaCatastral({ params }: { params: Promise<{ id:
             <CardContent>
               <ul className="space-y-3 text-sm">
                 {p.obligaciones.map((o) => (
-                  <li key={o.id} className="flex flex-wrap items-center justify-between gap-2">
-                    <span>{o.anio} · {formatoUSD(o.monto)} <Badge tono={o.estado === "pagada" ? "verde" : "ambar"}>{o.estado}</Badge></span>
-                    {o.estado !== "pagada" && <BotonPagar tipo="obligacion" id={o.id} monto={o.monto} concepto={`${o.concepto} ${o.anio} · ${p.clave_catastral}`} tamano="sm" />}
+                  <li key={o.id}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span>{o.anio} · {formatoUSD(o.monto)} <Badge tono={o.estado === "pagada" ? "verde" : "ambar"}>{o.estado}</Badge></span>
+                      {o.estado !== "pagada" && <BotonPagar tipo="obligacion" id={o.id} monto={o.monto} concepto={`${o.concepto} ${o.anio} · ${p.clave_catastral}`} tamano="sm" />}
+                    </div>
+                    <DesgloseObligacion detalle={o.detalle} baseLegal={o.base_legal} />
                   </li>
                 ))}
               </ul>

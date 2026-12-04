@@ -1,15 +1,18 @@
 import Link from "next/link";
+import { Calculator } from "lucide-react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { EncabezadoPagina } from "@/components/layout/encabezado-pagina";
 import { municipioActual } from "@/server/tenant";
 import { AJUSTES_PANGUA, CONOCIMIENTO_PANGUA, FUENTES_NORMATIVAS, SBU_REFERENCIAL, TRAMITES_EXTRA_PANGUA } from "@/server/db/normativa-pangua";
+import { TRAMITES } from "@/server/db/seed-data";
+import { buttonVariants } from "@/components/ui/button";
 import { formatoFecha, formatoUSD } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Normativa de referencia" };
 
 const TRAMITES_CON_NORMATIVA = [
-  ...Object.entries(AJUSTES_PANGUA).map(([slug, a]) => ({ slug, nombre: a.nombre, normativa: a.normativa })),
+  ...Object.entries(AJUSTES_PANGUA).map(([slug, a]) => ({ slug, nombre: a.nombre ?? TRAMITES.find((t) => t.slug === slug)?.nombre, normativa: a.normativa })),
   ...TRAMITES_EXTRA_PANGUA.map((t) => ({ slug: t.slug, nombre: t.nombre, normativa: t.normativa })),
 ].filter((t): t is { slug: string; nombre: string; normativa: string } => Boolean(t.nombre));
 
@@ -25,6 +28,10 @@ export default async function Normativa() {
           Esta plataforma es un prototipo demostrativo, no un servicio oficial del GAD Municipal de Pangua. Las ordenanzas se usan
           solo como referencia; los resúmenes y cálculos son una interpretación técnica que el GAD no ha revisado. Para cualquier
           trámite real, consulta el texto oficial y la liquidación emitida por el municipio.
+        </p>
+
+        <p>
+          <Link href="/normativa/calculadora" className={buttonVariants({ variant: "contorno" })}><Calculator /> Calculadora de predial, Registro de la Propiedad y agua</Link>
         </p>
 
         <section aria-labelledby="fuentes" className="space-y-3">
@@ -79,8 +86,12 @@ export default async function Normativa() {
           <ul className="list-disc space-y-1 pl-6 text-sm">
             <li>La ordenanza de tasas (2024) define la obra menor como hasta 50 m² urbanos u 80 m² rurales; la de construcciones (2025) la fija en 40 m². El prototipo usa 40 m², la norma más reciente.</li>
             <li>Para la licencia mayor se suman la aprobación de planos (arquitectónicos y estructurales) y el permiso de construcción, cada uno por m². Falta confirmar si el GAD cobra ambos conceptos.</li>
-            <li>El SBU de referencia debe actualizarse cada año. Las exenciones (art. 13 de la ordenanza de tasas) no se aplican automáticamente en el prototipo.</li>
-            <li>El texto completo del PDOT/PUGS y la ordenanza del Registro de la Propiedad todavía no se han incorporado.</li>
+            <li>El SBU de referencia debe actualizarse cada año. Las exenciones (art. 13 de la ordenanza de tasas y art. 23 del predial urbano) no se aplican automáticamente en el prototipo.</li>
+            <li>La tabla del predial rural tiene una columna de «fracción excedente» (0,75 y 1,05) sin explicación en el texto. El prototipo aplica a todo el avalúo la alícuota del tramo (0,72; 0,77 o 1,40 por mil), como dice el art. 18.</li>
+            <li>El predial urbano menciona el «recargo de ley» desde julio, sin fijar su valor; la calculadora no lo incluye. Tampoco el recargo por solar no edificado ni el interés de mora.</li>
+            <li>La tabla de aranceles del Registro de la Propiedad salta de USD 3.000.000 a 3.200.000,01; el prototipo aplica la categoría 10 en ese tramo.</li>
+            <li>La tarifa de agua se calcula de forma escalonada (cada m³ al precio de su rango). Falta confirmar si el GAD cobra todo el excedente al precio del rango final.</li>
+            <li>Los anexos del PUGS (polígonos, mapas, lote mínimo, COS y alturas por zona) no estaban en el archivo recibido.</li>
           </ul>
         </section>
       </article>

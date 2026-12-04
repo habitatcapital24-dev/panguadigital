@@ -19,7 +19,7 @@ async function auditar(page: Page, ruta: string) {
   expect(resumen, `Violaciones de accesibilidad en ${ruta}`).toEqual([]);
 }
 
-const PUBLICAS = ["/", "/servicios", "/servicios/construccion", "/tramites/permiso-construccion", "/tramites/fraccionamiento", "/normativa", "/buscar?q=predial",
+const PUBLICAS = ["/", "/servicios", "/servicios/construccion", "/tramites/permiso-construccion", "/tramites/fraccionamiento", "/normativa", "/normativa/calculadora?avaluo=50000&zona=urbana&cuantia=55000&acto=transferencia&m3=20&categoria=residencial", "/buscar?q=predial",
   "/consulta?numero=PAN-2026-000001&codigo=DEMO2026", "/ingresar", "/registro", "/verificar", "/privacidad"];
 
 for (const ruta of PUBLICAS) {
@@ -35,6 +35,15 @@ test("accesibilidad de Mi Pangua", async ({ browser }) => {
     "/mi-pangua/documentos", "/mi-pangua/notificaciones", "/mi-pangua/actividad", "/mi-pangua/perfil"]) {
     await auditar(page, ruta);
   }
+  // Predial 2026 según las ordenanzas N.º 31 y 20: desglose visible y accesible (avalúo de USD 50.000)
+  await page.goto("/mi-pangua/pagos");
+  const fila = page.locator("li").filter({ hasText: "Impuesto predial urbano 2026" }).filter({ hasText: "0501-01-001-0001" });
+  await expect(fila.getByRole("button", { name: "Pagar $89,00" })).toBeVisible();
+  await fila.getByText("Ver desglose").click();
+  await expect(fila.getByText("Impuesto predial urbano (1,60 por mil del avalúo)")).toBeVisible();
+  await expect(fila.getByText("Tasa anual de seguridad ciudadana (1 por 10.000 del avalúo)")).toBeVisible();
+  const r = await new AxeBuilder({ page }).withTags(ETIQUETAS).analyze();
+  expect(r.violations.map((v) => v.id), "Violaciones con el desglose abierto").toEqual([]);
   await contexto.close();
 });
 

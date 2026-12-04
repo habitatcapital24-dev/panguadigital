@@ -21,7 +21,7 @@ test("un ciudadano no puede ver el expediente ni descargar documentos de otra pe
   await maria.page.getByRole("button", { name: "Comenzar solicitud" }).click();
   await expect(maria.page).toHaveURL(/\/mi-pangua\/tramites\/[0-9a-f-]{36}$/);
   const urlExpediente = maria.page.url();
-  // El certificado catastral tiene un solo requisito documental
+  // Basta con adjuntar un documento para probar el acceso
   await maria.page.locator("input[type=file]").first().setInputFiles(pdfPrueba("cedula-privada.pdf"));
   await expect(maria.page.getByText("cedula-privada.pdf")).toBeVisible();
   const enlace = (await maria.page.getByRole("link", { name: "Descargar" }).first().getAttribute("href"))!;

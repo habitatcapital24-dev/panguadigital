@@ -5,7 +5,7 @@
 > que el GAD no ha validado. La plataforma sigue siendo un prototipo sin validez legal: no emite
 > liquidaciones oficiales y no reemplaza el texto de las ordenanzas.
 
-## Fuentes incorporadas (diciembre de 2026)
+## Fuentes incorporadas (diciembre de 2026, en dos entregas)
 
 Copias en `docs/normativa/fuentes/`:
 
@@ -13,11 +13,20 @@ Copias en `docs/normativa/fuentes/`:
 |---|---|---|---|---|
 | ORD-11 | N.º 11, sustitutiva de tasas por servicios técnicos y administrativos | 17-oct-2024 | `ordenanza-tasas-servicios-administrativos.pdf` | Escaneada, sin texto. Se leyó con OCR de Windows y las tablas de las págs. 8–10 se comprobaron contra la imagen. |
 | ORD-26 | N.º 26, integral que regula y controla las edificaciones y construcciones | 11-nov-2025 | `ordenanza-construcciones.pdf` | Texto extraído con pdf.js. |
-| ORD-FRAC | Sustitutiva de fraccionamientos, urbanizaciones, lotizaciones, reestructuraciones e integración de lotes | 11-nov-2025 | `ordenanza-fraccionamientos.pdf` | Texto extraído con pdf.js. |
+| ORD-FRAC | N.º 25, sustitutiva de fraccionamientos, urbanizaciones, lotizaciones, reestructuraciones e integración de lotes | 11-nov-2025 | `ordenanza-fraccionamientos.pdf` | Texto extraído con pdf.js. |
+| ORD-31 | N.º 31, impuesto predial urbano, bienio 2026–2027 | 17-dic-2025 | `ordenanza-predial-urbano-2026-2027.pdf` | Texto extraído con pdf.js. |
+| ORD-30 | N.º 30, zonas homogéneas, valoración e impuesto predial rural, bienio 2026–2027 | 17-dic-2025 | `ordenanza-predial-rural-2026-2027.pdf` | Texto extraído con pdf.js. |
+| ORD-33 | N.º 33, reformatoria de la N.º 30 (matriz de valor del suelo rural) | mar-2026 | `ordenanza-reformatoria-rural-2026.pdf` | Solo cambia valores del suelo; no afecta al cálculo del prototipo. |
+| ORD-20 | N.º 20, tasa anual de seguridad ciudadana | 12-ago-2025 | `ordenanza-tasa-seguridad-ciudadana.pdf` | Texto extraído con pdf.js. |
+| ORD-13 | N.º 13, reforma del art. 49 (pliego tarifario de agua potable) | 20-mar-2025 | `ordenanza-agua-potable-art-49.pdf` | Texto extraído con pdf.js. |
+| ORD-152 | N.º 152, Registro de la Propiedad y Mercantil | 24-nov-2021 | `ordenanza-registro-propiedad.pdf` | Escaneada. OCR de Windows; tablas de las págs. 9–10 comprobadas contra la imagen. |
+| ORD-14 | N.º 14, actualización del PDOT 2023–2027 y del PUGS 2020–2032 | 28-mar-2025 | `ordenanza-pdot-pugs-2023-2027.pdf` | Solo la ordenanza de aprobación: **faltan los anexos** (79 mapas, 242 tablas). |
 
-Pendientes, porque no están en este equipo: PDOT/PUGS 2023–2027 (zonificación por polígono), N.º 152 del
-Registro de la Propiedad, agua potable (art. 49) y las demás ordenanzas del proyecto de claude.ai
-«asistente de oficina moraspungo».
+Las 10 ordenanzas recibidas de la carpeta `PLATAFORMA PANGUA` incluyen 3 idénticas a las ya incorporadas
+(construcciones, fraccionamientos y tasas; se comprobó con SHA-256).
+
+Pendientes: los anexos del PUGS (polígonos, lote mínimo, COS y alturas por zona) y la ordenanza
+sustitutiva de agua potable de 2024 (solo se tiene la reforma de su art. 49).
 
 ## SBU de referencia
 
@@ -72,10 +81,55 @@ valores no numéricos, negativos o en notación científica cuentan como 0.
 - **Registro profesional municipal** · `registro-profesional`: ORD-26 arts. 40–43, ORD-FRAC arts. 65–67. Tasa 10 % SBU; vigencia de 1 año; emisión en 8 días.
 - **Permiso de habitabilidad** · `permiso-habitabilidad`: ORD-26 arts. 28–30 y 34.
 
+### Impuesto predial 2026 (cálculo en `src/lib/calculos-pangua.ts`)
+- **Urbano (ORD-31 arts. 18 y 20):** 1,60 por mil del avalúo + USD 4 de servicios administrativos.
+- **Rural (ORD-30 arts. 18 y 19):**
+  - Alícuota por tramo de avalúo, aplicada a todo el avalúo: hasta USD 7.050 exento; hasta USD 300.000, 0,72 por mil; hasta USD 600.000, 0,77 por mil; más, 1,40 por mil.
+  - Se suman USD 4 de servicios administrativos, el 0,15 por mil para bomberos y USD 2 de mantenimiento catastral (avalúo hasta 15 RBU).
+- **Tasa de seguridad ciudadana (ORD-20 art. 8):** 1 por 10.000 del avalúo en todos los predios, sin descuentos.
+- **Ejemplos:**
+  - Urbano de USD 50.000: 80 + 4 + 5 = **USD 89**.
+  - Rural de USD 31.000: 22,32 + 4 + 4,65 + 3,10 = **USD 34,07**.
+- **En la plataforma:**
+  - La siembra calcula así la obligación 2026 de los predios de Pangua y guarda el desglose (migración 0010: `detalle`, `base_legal`).
+  - El ciudadano ve el desglose en «Mis pagos» y en la ficha del predio.
+  - 2025 y Valle Verde siguen con el valor demostrativo.
+- **Pronto pago:**
+  - Urbano: descuento del 10 % al 1 % entre enero y junio (art. 28). La calculadora lo muestra; el pago simulado no lo aplica.
+  - Rural: dos dividendos (art. 33).
+
+### Registro de la Propiedad (ORD-152)
+- **Inscripción con cuantía (art. 33):** tasa de la fracción básica + % de la fracción excedente × (cuantía − límite inferior).
+  - Tabla 1: de USD 0 a 200.000, de USD 80 a 1.745, con un excedente del 0,50 % al 1,40 %.
+  - Tabla 2: de USD 200.000 en adelante.
+  - La continuidad entre tramos confirma la fórmula: por ejemplo, 80 + 0,50 % × 10.000 = 130, que es la base del tramo siguiente.
+- **Hipotecas:** USD 80 + 0,50 % del excedente sobre USD 10.000, con máximo de USD 5.000.
+- **Valores fijos:** certificados USD 10, búsqueda USD 8, posesión efectiva USD 60, propiedad horizontal USD 100, entre otros.
+- **Art. 46:** a los aranceles del Registro no se suman tasas administrativas.
+- **Cambios en el catálogo:**
+  - Los certificados de gravámenes e historial de dominio citan la ordenanza.
+  - Se añadió el trámite informativo «Certificado de poseer o no poseer bienes».
+
+### Agua potable (ORD-13)
+- Tarifa mínima hasta 15 m³: USD 3,00 residencial y pública, 4,25 comercial y 7,30 industrial.
+- Excedente por rangos: 16–25, 26–35, 36–45 y más de 45 m³.
+- Trámite informativo «Tarifas de agua potable» y calculadora.
+
+### Patente municipal
+- Se añade la tasa de seguridad de 1 por mil del patrimonio (ORD-20 art. 11), con un campo nuevo en el formulario.
+- El valor de la patente sigue siendo demostrativo: la ordenanza de patentes no está disponible.
+
+### Certificado de avalúos y catastros
+- Requisitos y plazo de 8 días laborables según ORD-31 art. 36.
+
+### Calculadora pública
+- `/normativa/calculadora`: predial (avalúo y zona), arancel de inscripción o hipoteca (cuantía) y agua (m³ y categoría).
+- Formularios GET sin JavaScript, solo para Pangua.
+
 ## PANGUA IA
 
-Cada trámite ajustado cita su ordenanza como fuente. Además se añadieron 8 fragmentos validados
-(`CONOCIMIENTO_PANGUA`):
+Cada trámite ajustado cita su ordenanza como fuente. Además se añadieron 16 fragmentos validados
+(`CONOCIMIENTO_PANGUA`). Los 8 primeros:
 - licencia menor o mayor;
 - garantía;
 - áreas mínimas;
@@ -85,6 +139,16 @@ Cada trámite ajustado cita su ordenanza como fuente. Además se añadieron 8 fr
 - exenciones (ORD-11 art. 13);
 - mediciones topográficas.
 
+Los 8 añadidos en la segunda incorporación:
+- predial urbano;
+- predial rural;
+- exenciones del predial;
+- tasa de seguridad;
+- aranceles del Registro;
+- catastrar tras comprar;
+- agua potable;
+- PDOT/PUGS.
+
 ## Puntos que debe confirmar el GAD
 
 1. **Umbral de obra menor:** ORD-11 (2024) dice «U50/R80 m²»; ORD-26 (2025) dice 40 m². Se usa 40 m², la norma más reciente.
@@ -93,6 +157,12 @@ Cada trámite ajustado cita su ordenanza como fuente. Además se añadieron 8 fr
 4. **Exenciones y descuentos** (50 % para adultos mayores y personas con discapacidad, bono de desarrollo humano): no se aplican automáticamente.
 5. **Mínimos de lote urbanos** por polígono del PUGS: requieren los mapas del PUGS.
 6. **Erratas en ORD-26:** dice «Panga» en lugar de «Pangua» y tiene un texto pendiente («poner nombre completo», art. 21). No afectan al prototipo.
+7. **Tabla del predial rural:** la columna «fracción excedente» (0,75 y 1,05) no se explica en el texto. Se aplica la alícuota del tramo a todo el avalúo (art. 18: «aplicando una alícuota al avalúo total»).
+8. **Umbral de 15 RBU en el predial rural:** la tabla usa USD 7.050 (15 × 470, el SBU de 2025), aunque el art. 23 de la urbana pide usar la RBU vigente del primer año del bienio. Se respeta la tabla publicada.
+9. **Recargos y mora:** el predial urbano cobra el «recargo de ley» desde julio sin fijar el valor. No se calculan ni ese recargo, ni el de solares no edificados (COOTAD arts. 507–508), ni el interés de mora.
+10. **Registro de la Propiedad:** la tabla 2 salta de USD 3.000.000 a 3.200.000,01 (se usa la categoría 10 en ese tramo). Además, sus bases no siempre son continuas: 2.185 + 0,15 % × 300.000 = 2.635, pero la categoría siguiente empieza en 2.335. Se usan los valores publicados.
+11. **Agua potable:** el texto dice que el excedente se cobra «de acuerdo al rango de consumo». El prototipo lo cobra de forma escalonada; falta confirmar si el GAD cobra todo el excedente al precio del rango final. La planilla no incluye alcantarillado.
+12. **Tasa de seguridad en la patente:** la exención por doble tributación (art. 12: se paga solo la tasa mayor si el local está en un predio propio) no se aplica automáticamente.
 
 ## Datos personales
 

@@ -7,7 +7,7 @@ import {
   DEMO_PASSWORD, DEPARTAMENTOS, clasificarRequisito, FAQS, ID, MODULOS, NOTICIAS, PARROQUIAS, PREDIOS, TRAMITES, poligonoDemo, uid,
   type TramiteSeed,
 } from "./seed-data";
-import { AJUSTES_PANGUA, CONOCIMIENTO_PANGUA, SBU_REFERENCIAL, TRAMITES_EXTRA_PANGUA } from "./normativa-pangua";
+import { AJUSTES_PANGUA, CONOCIMIENTO_PANGUA, obligacionPredial2026, SBU_REFERENCIAL, TRAMITES_EXTRA_PANGUA } from "./normativa-pangua";
 
 type Tx = Transaction | PGlite;
 
@@ -283,11 +283,13 @@ async function sembrarCatastro(tx: Tx) {
         [p.muni, predioId, anio, Math.round(p.avaluoTerreno * factor), Math.round(p.avaluoConstruccion * factor)]);
     }
     const total = p.avaluoTerreno + p.avaluoConstruccion;
+    // 2026 en Pangua: carta de pago según las ordenanzas del bienio 2026–2027; demás casos, valor demostrativo.
+    const p2026 = obligacionPredial2026(p.muni, total, p.zona);
     await tx.query(
-      `insert into obligaciones_tributarias (municipio_id, predio_id, usuario_id, concepto, anio, monto, vencimiento, estado)
-       values ($1,$2,$3,'Impuesto predial (valor demostrativo)',2026,$4,'2026-12-31','pendiente'),
-              ($1,$2,$3,'Impuesto predial (valor demostrativo)',2025,$5,'2025-12-31','pagada')`,
-      [p.muni, predioId, p.titular ? uid(p.titular) : null, (total * 0.0012).toFixed(2), (total * 0.95 * 0.0012).toFixed(2)]);
+      `insert into obligaciones_tributarias (municipio_id, predio_id, usuario_id, concepto, anio, monto, vencimiento, estado, detalle, base_legal)
+       values ($1,$2,$3,$4,2026,$5,'2026-12-31','pendiente',$6,$7),
+              ($1,$2,$3,'Impuesto predial (valor demostrativo)',2025,$8,'2025-12-31','pagada',null,null)`,
+      [p.muni, predioId, p.titular ? uid(p.titular) : null, p2026.concepto, p2026.monto, p2026.detalle, p2026.baseLegal, (total * 0.95 * 0.0012).toFixed(2)]);
   }
 }
 

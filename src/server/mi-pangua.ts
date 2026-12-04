@@ -109,8 +109,8 @@ export async function fichaPredio(s: Sesion, id: string) {
       "select titular_nombre, porcentaje::text, desde::text, fundamento, verificada from titularidades where predio_id = $1 and usuario_id = auth.uid() and hasta is null", [id])).rows[0];
     const historial = (await tx.query<{ campo: string; valor_anterior: string | null; valor_nuevo: string | null; motivo: string; created_at: string }>(
       "select campo, valor_anterior, valor_nuevo, motivo, created_at from predio_historial where predio_id = $1 order by created_at desc", [id])).rows;
-    const obligaciones = (await tx.query<{ id: string; concepto: string; anio: number; monto: string; vencimiento: string; estado: string }>(
-      "select id, concepto, anio, monto::text, vencimiento::text, estado from obligaciones_tributarias where predio_id = $1 and usuario_id = auth.uid() order by anio desc", [id])).rows;
+    const obligaciones = (await tx.query<{ id: string; concepto: string; anio: number; monto: string; vencimiento: string; estado: string; detalle: LineaObligacion[] | null; base_legal: string | null }>(
+      "select id, concepto, anio, monto::text, vencimiento::text, estado, detalle, base_legal from obligaciones_tributarias where predio_id = $1 and usuario_id = auth.uid() order by anio desc", [id])).rows;
     const expedientes = (await tx.query<{ id: string; numero: string | null; tramite: string; estado_nombre: string; estado: string }>(
       `select e.id, e.numero, t.nombre as tramite, es.nombre as estado_nombre, e.estado from expedientes e
          join tipos_tramite t on t.id = e.tipo_tramite_id join estados_tramite es on es.codigo = e.estado
@@ -119,12 +119,15 @@ export async function fichaPredio(s: Sesion, id: string) {
   });
 }
 
+/** Rubro de una carta de pago (p. ej. impuesto predial, tasa de seguridad). */
+export type LineaObligacion = { concepto: string; base: string; valor: number };
+
 // ------------------------------------------------------------------ Pagos
 
 export async function misPagos(s: Sesion) {
   return withSession(claims(s), async (tx) => {
-    const obligaciones = (await tx.query<{ id: string; concepto: string; anio: number; monto: string; vencimiento: string; estado: string; clave_catastral: string | null }>(
-      `select o.id, o.concepto, o.anio, o.monto::text, o.vencimiento::text, o.estado, p.clave_catastral
+    const obligaciones = (await tx.query<{ id: string; concepto: string; anio: number; monto: string; vencimiento: string; estado: string; clave_catastral: string | null; detalle: LineaObligacion[] | null; base_legal: string | null }>(
+      `select o.id, o.concepto, o.anio, o.monto::text, o.vencimiento::text, o.estado, p.clave_catastral, o.detalle, o.base_legal
          from obligaciones_tributarias o left join predios p on p.id = o.predio_id
         where o.usuario_id = auth.uid() order by (o.estado in ('pendiente','vencida')) desc, o.vencimiento`)).rows;
     const porPagar = (await tx.query<{ id: string; numero: string; tramite: string; monto_total: string }>(

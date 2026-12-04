@@ -6,6 +6,7 @@
 import type { PGlite, Transaction } from "@electric-sql/pglite";
 import { cedulaFicticia } from "@/lib/validation/cedula";
 import { ID, poligonoDemo, uid } from "./seed-data";
+import { obligacionPredial2026 } from "./normativa-pangua";
 
 type Tx = Transaction | PGlite;
 
@@ -105,12 +106,14 @@ export async function sembrarHistorico(tx: Tx, hash: string, ahora = new Date())
     // Impuesto predial 2025 (pagado) y 2026 (55 % pagado)
     const total = valTerreno + valConst;
     for (const [anio, pagado] of [[2025, true], [2026, rnd() < 0.55]] as const) {
-      const monto = Number((total * 0.0012 * (anio === 2025 ? 0.95 : 1)).toFixed(2));
+      const o = anio === 2026 ? obligacionPredial2026(ID.pangua, total, urbana ? "urbana" : "rural")
+        : { concepto: "Impuesto predial (valor demostrativo)", monto: (total * 0.0012 * 0.95).toFixed(2), detalle: null, baseLegal: null };
+      const monto = Number(o.monto);
       if (monto <= 0) continue;
       const { rows: ob } = await tx.query<{ id: string }>(
-        `insert into obligaciones_tributarias (municipio_id, predio_id, usuario_id, concepto, anio, monto, vencimiento, estado)
-         values ($1,$2,$3,'Impuesto predial (valor demostrativo)',$4,$5,$6,$7) returning id`,
-        [ID.pangua, predio, id, anio, monto, `${anio}-12-31`, pagado ? "pagada" : "pendiente"]);
+        `insert into obligaciones_tributarias (municipio_id, predio_id, usuario_id, concepto, anio, monto, vencimiento, estado, detalle, base_legal)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
+        [ID.pangua, predio, id, o.concepto, anio, monto, `${anio}-12-31`, pagado ? "pagada" : "pendiente", o.detalle, o.baseLegal]);
       if (pagado) {
         const inicioAnio = Date.UTC(anio, 0, 2);
         const fin = Math.min(T0 - DIA, Date.UTC(anio, 11, 30));

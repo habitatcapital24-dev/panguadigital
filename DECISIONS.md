@@ -177,3 +177,18 @@ mismo segundo seguía valiendo.
 **Consecuencias.**
 - Las pantallas muestran la fórmula, la base legal y el aviso de que no es una liquidación oficial.
 - Las ambigüedades entre ordenanzas quedan documentadas en `docs/normativa-pangua.md` para que el GAD las confirme.
+
+## ADR-027 · Tablas por tramos en código puro y desglose de obligaciones
+**Decisión.**
+- Se incorporan las ordenanzas del predial urbano y rural (N.º 31 y 30, bienio 2026–2027), la tasa de seguridad ciudadana (N.º 20), los aranceles del Registro de la Propiedad (N.º 152) y el pliego de agua potable (N.º 13). El cálculo con tablas por tramos vive en `src/lib/calculos-pangua.ts`, en funciones puras sin acceso a datos.
+- La carta de pago predial 2026 de Pangua se calcula en la siembra y se guarda con su desglose (`obligaciones_tributarias.detalle` y `base_legal`, migración 0010). El monto a pagar sigue siendo la columna `monto`.
+- La tasa de seguridad de la patente (1 por mil del patrimonio) usa el modelo de tasas por fórmula del ADR-026.
+- Una calculadora pública (`/normativa/calculadora`, solo Pangua) expone los cálculos con formularios GET.
+
+**Contexto.**
+- Las tablas por tramos (alícuota rural, aranceles registrales, rangos de agua) no encajan en `monto + valor_unitario × campo`. Llevarlas a SQL exigiría tablas de tramos y más superficie de pruebas para un prototipo.
+- El predial se liquida una vez al año, no en cada solicitud: basta con calcularlo al emitir la obligación.
+
+**Consecuencias.**
+- El desglose es informativo. Los descuentos por pronto pago, los recargos, el interés de mora y las exenciones personales no se aplican al pago simulado.
+- Si el GAD confirma otra lectura de una tabla (por ejemplo, la columna «fracción excedente» del predial rural), basta con cambiar una función y sus pruebas.

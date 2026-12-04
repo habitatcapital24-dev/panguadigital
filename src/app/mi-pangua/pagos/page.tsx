@@ -4,6 +4,7 @@ import { BellRing, ShieldAlert } from "lucide-react";
 import { requerirSesion } from "@/server/auth/current";
 import { misPagos } from "@/server/mi-pangua";
 import { BotonPagar } from "@/components/mi-pangua/boton-pagar";
+import { DesgloseObligacion } from "@/components/mi-pangua/desglose-obligacion";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatoFecha, formatoUSD } from "@/lib/format";
@@ -47,6 +48,7 @@ export default async function Pagos() {
                           <p className="text-sm text-noche-600">Predio {o.clave_catastral ?? "—"} · vence {formatoFecha(o.vencimiento)}</p>
                           {dias < 0 ? <Badge tono="rojo" className="mt-1">Vencida hace {-dias} días</Badge>
                             : dias <= 30 ? <Badge tono="ambar" className="mt-1"><BellRing aria-hidden="true" className="size-3" /> Vence en {dias} días</Badge> : null}
+                          <DesgloseObligacion detalle={o.detalle} baseLegal={o.base_legal} />
                         </div>
                         <BotonPagar tipo="obligacion" id={o.id} monto={o.monto} concepto={`${o.concepto} ${o.anio} · ${o.clave_catastral ?? ""}`} />
                       </li>
