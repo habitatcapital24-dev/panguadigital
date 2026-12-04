@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import bcrypt from "bcryptjs";
 import type { PGlite, Transaction } from "@electric-sql/pglite";
 import { PERMISOS, ROLES, type Rol } from "@/lib/auth/permissions";
@@ -7,9 +8,12 @@ import {
   DEMO_PASSWORD, DEPARTAMENTOS, clasificarRequisito, FAQS, ID, MODULOS, NOTICIAS, PARROQUIAS, PREDIOS, TRAMITES, poligonoDemo, uid,
   type TramiteSeed,
 } from "./seed-data";
+import { pdfAdjuntoFicticio } from "@/server/documentos/pdf";
 import { AJUSTES_PANGUA, CONOCIMIENTO_PANGUA, obligacionPredial2026, SBU_REFERENCIAL, TRAMITES_EXTRA_PANGUA } from "./normativa-pangua";
 
 type Tx = Transaction | PGlite;
+/** Guarda un archivo en el almacenamiento privado. Sin ella (bases en memoria de las pruebas) solo se crean las filas. */
+type GuardarArchivo = (ruta: string, contenido: Uint8Array) => Promise<void>;
 
 const ESTADOS = [
   ["borrador", "Borrador", "La solicitud aún no ha sido enviada.", false, 1],
@@ -62,7 +66,7 @@ const USUARIOS_VALLE: UsuarioSeed[] = [
   { n: 51, email: "catastro@demo.valleverde.test", nombres: "Víctor", apellidos: "Catastro Valle", rol: "catastro", depto: "DCAT", cargo: "Técnico de catastro" },
 ];
 
-export async function sembrar(db: PGlite, opciones: { historico?: boolean } = {}): Promise<void> {
+export async function sembrar(db: PGlite, opciones: { historico?: boolean; guardarArchivo?: GuardarArchivo } = {}): Promise<void> {
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
   await db.transaction(async (tx) => {
     await sembrarCatalogosGlobales(tx);
@@ -84,7 +88,7 @@ export async function sembrar(db: PGlite, opciones: { historico?: boolean } = {}
     for (const u of USUARIOS_VALLE) await crearUsuario(tx, ID.valleVerde, u, hash);
 
     await sembrarCatastro(tx);
-    await sembrarExpedientes(tx);
+    await sembrarExpedientes(tx, opciones.guardarArchivo);
     if (opciones.historico) await sembrarHistorico(tx, hash);
   });
 }
@@ -294,34 +298,39 @@ async function sembrarCatastro(tx: Tx) {
 }
 
 /** Expedientes de ejemplo con historial coherente (insertados como sistema). */
-async function sembrarExpedientes(tx: Tx) {
+async function sembrarExpedientes(tx: Tx, guardarArchivo?: GuardarArchivo) {
+  /** `falta`: requisito que se deja sin adjuntar (el que pide la observación). */
   type Ex = { muni: string; numero: string; codigo: string; slug: string; solicitante: number; clave: string; estados: string[];
-    datos: Record<string, unknown>; asignado?: number; observacion?: { autor: number; texto: string } };
+    datos: Record<string, unknown>; asignado?: number; observacion?: { autor: number; texto: string }; falta?: RegExp };
   const lista: Ex[] = [
     { muni: ID.pangua, numero: "PAN-2026-000001", codigo: "DEMO2026", slug: "certificado-catastral", solicitante: 1, clave: "0501-01-001-0001",
       estados: ["borrador", "recibido", "en_revision"], datos: { uso: "Trámite bancario" }, asignado: 13 },
     { muni: ID.pangua, numero: "PAN-2026-000002", codigo: "OBSV2026", slug: "permiso-construccion", solicitante: 1, clave: "0501-01-002-0014",
       estados: ["borrador", "recibido", "en_revision", "observado"],
       datos: { tipo_obra: "Vivienda unifamiliar", area_construir_m2: 120, pisos: 2, profesional: "Arq. Ficticio Demo", descripcion: "Vivienda de dos plantas (ejemplo)." },
-      asignado: 15, observacion: { autor: 15, texto: "Adjuntar planos estructurales firmados y corregir el retiro frontal (mínimo 3 m, valor demostrativo)." } },
+      asignado: 15, observacion: { autor: 15, texto: "Adjuntar planos estructurales firmados y corregir el retiro frontal (mínimo 3 m, valor demostrativo)." },
+      falta: /^Planos arquitectónicos y estructurales/ },
     { muni: ID.pangua, numero: "PAN-2026-000003", codigo: "PAGO2026", slug: "certificado-gravamenes", solicitante: 2, clave: "0501-01-003-0007",
       estados: ["borrador", "recibido", "en_revision", "pendiente_pago"], datos: { finalidad: "Crédito" }, asignado: 14 },
     { muni: ID.valleVerde, numero: "VAL-2026-000001", codigo: "VALL2026", slug: "certificado-catastral", solicitante: 50, clave: "1701-01-001-0001",
       estados: ["borrador", "recibido"], datos: { uso: "Compraventa" } },
   ];
 
-  for (const [i, e] of lista.entries()) {
+  for (const e of lista) {
     const estadoFinal = e.estados[e.estados.length - 1];
+    // El envío coincide con el evento borrador → recibido; el borrador se creó una hora antes.
+    const horasEnvio = (e.estados.length - 1) * 20;
     const { rows } = await tx.query<{ id: string }>(
-      `insert into expedientes (municipio_id, numero, codigo_verificacion, tipo_tramite_id, solicitante_id, departamento_id, predio_id, estado, datos, asignado_a, monto_total, fecha_envio, fecha_limite)
+      `insert into expedientes (municipio_id, numero, codigo_verificacion, tipo_tramite_id, solicitante_id, departamento_id, predio_id, estado, datos, asignado_a, monto_total, fecha_envio, fecha_limite, created_at)
        select $1, $2, $3, t.id, $5, t.departamento_id, p.id, $7, $8, $9,
               app.calcular_monto_tramite(t.id, $8, p.id),
-              now() - ($10 || ' days')::interval, current_date + 10
+              now() - ($10 || ' hours')::interval, current_date + 10, now() - ($10 || ' hours')::interval - interval '1 hour'
          from tipos_tramite t, predios p
         where t.municipio_id = $1 and t.slug = $4 and p.municipio_id = $1 and p.clave_catastral = $6
        returning id`,
-      [e.muni, e.numero, e.codigo, e.slug, uid(e.solicitante), e.clave, estadoFinal, e.datos, e.asignado ? uid(e.asignado) : null, String(6 - i)]);
+      [e.muni, e.numero, e.codigo, e.slug, uid(e.solicitante), e.clave, estadoFinal, e.datos, e.asignado ? uid(e.asignado) : null, String(horasEnvio)]);
     const expId = rows[0].id;
+    await adjuntarFicticios(tx, e.muni, expId, e.numero, uid(e.solicitante), e.falta, guardarArchivo);
     for (let k = 1; k < e.estados.length; k++) {
       const actor = k === 1 ? e.solicitante : (e.asignado ?? e.solicitante);
       const comentario = e.estados[k] === "observado" ? e.observacion?.texto : null;
@@ -330,20 +339,48 @@ async function sembrarExpedientes(tx: Tx) {
          values ($1,$2,$3,$4,$5,$6, now() - ($7 || ' hours')::interval)`,
         [e.muni, expId, e.estados[k - 1], e.estados[k], uid(actor), comentario ?? null, String((e.estados.length - k) * 20)]);
     }
+    // Observación y avisos con la misma hora que el evento que los origina.
+    const horasDe = (estado: string) => String((e.estados.length - e.estados.indexOf(estado)) * 20);
     if (e.observacion) {
-      await tx.query("insert into observaciones (municipio_id, expediente_id, autor_id, texto) values ($1,$2,$3,$4)",
-        [e.muni, expId, uid(e.observacion.autor), e.observacion.texto]);
+      await tx.query(`insert into observaciones (municipio_id, expediente_id, autor_id, texto, created_at)
+                      values ($1,$2,$3,$4, now() - ($5 || ' hours')::interval)`,
+        [e.muni, expId, uid(e.observacion.autor), e.observacion.texto, horasDe("observado")]);
       await tx.query(
-        `insert into notificaciones (municipio_id, usuario_id, expediente_id, tipo, titulo, cuerpo)
-         values ($1,$2,$3,'observacion','Tu trámite tiene observaciones',$4)`,
-        [e.muni, uid(e.solicitante), expId, `El expediente ${e.numero} tiene observaciones. Revísalas y subsana para continuar.`]);
+        `insert into notificaciones (municipio_id, usuario_id, expediente_id, tipo, titulo, cuerpo, created_at)
+         values ($1,$2,$3,'observacion','Tu trámite tiene observaciones',$4, now() - ($5 || ' hours')::interval)`,
+        [e.muni, uid(e.solicitante), expId, `El expediente ${e.numero} tiene observaciones. Revísalas y subsana para continuar.`, horasDe("observado")]);
     }
     if (estadoFinal === "pendiente_pago") {
       await tx.query(
-        `insert into notificaciones (municipio_id, usuario_id, expediente_id, tipo, titulo, cuerpo)
-         values ($1,$2,$3,'pago_pendiente','Pago pendiente',$4)`,
-        [e.muni, uid(e.solicitante), expId, `El expediente ${e.numero} está pendiente de pago (simulado).`]);
+        `insert into notificaciones (municipio_id, usuario_id, expediente_id, tipo, titulo, cuerpo, created_at)
+         values ($1,$2,$3,'pago_pendiente','Pago pendiente',$4, now() - ($5 || ' hours')::interval)`,
+        [e.muni, uid(e.solicitante), expId, `El expediente ${e.numero} está pendiente de pago (simulado).`, horasDe("pendiente_pago")]);
     }
   }
   await tx.query(`insert into contadores_expediente (municipio_id, anio, ultimo) values ($1, 2026, 3), ($2, 2026, 1)`, [ID.pangua, ID.valleVerde]);
+}
+
+/**
+ * Un envío real exige todos los documentos obligatorios (app.enviar_expediente), así que los expedientes
+ * de ejemplo llevan adjuntos ficticios: un PDF de relleno por requisito, sin datos de nadie.
+ */
+async function adjuntarFicticios(tx: Tx, muni: string, expId: string, numero: string, propietario: string, falta: RegExp | undefined, guardar?: GuardarArchivo) {
+  const requisitos = (await tx.query<{ id: string; descripcion: string; orden: number }>(
+    `select r.id, r.descripcion, r.orden from requisitos r join expedientes e on e.tipo_tramite_id = r.tipo_tramite_id
+      where e.id = $1 and r.es_documento and r.obligatorio order by r.orden`, [expId])).rows;
+  for (const r of requisitos) {
+    if (falta?.test(r.descripcion)) continue;
+    const id = randomUUID();
+    const ruta = `${muni}/semilla/${id}.pdf`;
+    const contenido = guardar ? await pdfAdjuntoFicticio(r.descripcion, numero) : new TextEncoder().encode(`%PDF-1.4
+% adjunto ficticio ${numero}
+%%EOF
+`);
+    if (guardar) await guardar(ruta, contenido);
+    await tx.query(
+      `insert into documentos (id, municipio_id, expediente_id, propietario_id, requisito_id, tipo, nombre_archivo, mime, tamano_bytes, sha256, ruta_almacenamiento, created_at)
+       select $1, $2, $3, $4, $5, 'requisito', $6, 'application/pdf', $7, $8, $9, e.created_at + interval '10 minutes' from expedientes e where e.id = $3`,
+      [id, muni, expId, propietario, r.id, `adjunto-ficticio-${String(r.orden).padStart(2, "0")}.pdf`, contenido.byteLength,
+        createHash("sha256").update(contenido).digest("hex"), ruta]);
+  }
 }

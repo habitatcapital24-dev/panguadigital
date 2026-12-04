@@ -186,9 +186,8 @@ export async function recaudacion(s: Sesion, soloPendientes: boolean) {
     id: string; monto: string; pagado_at: string; conciliado: boolean; referencia: string; comprobante: string | null; detalle: string; contribuyente: string | null;
   }>(
     `select p.id, p.monto::text, p.pagado_at, p.conciliado, p.referencia, c.numero comprobante,
-            coalesce(t.nombre || ' · ' || e.numero, o.concepto || ' ' || o.anio) detalle, u.nombres || ' ' || u.apellidos contribuyente
-       from pagos p left join comprobantes c on c.pago_id = p.id left join expedientes e on e.id = p.expediente_id
-       left join tipos_tramite t on t.id = e.tipo_tramite_id left join obligaciones_tributarias o on o.id = p.obligacion_id
+            app.concepto_pago(p.id) detalle, u.nombres || ' ' || u.apellidos contribuyente
+       from pagos p left join comprobantes c on c.pago_id = p.id
        left join usuarios u on u.id = p.usuario_id
       where p.estado = 'aprobado' ${soloPendientes ? "and not p.conciliado" : ""}
       order by p.pagado_at desc limit 200`)).rows);

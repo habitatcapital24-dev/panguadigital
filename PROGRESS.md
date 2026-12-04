@@ -1,5 +1,31 @@
 # PROGRESS — Registro de avances
 
+## 2026-12-03 · Guion de demostración para el GAD (rama `guion-demostracion`)
+
+### Resultados (ejecución real)
+- `npm run typecheck`: sin errores.
+- `npm test` (Vitest): **123/123** (3 nuevas: concepto del pago para Finanzas, adjuntos de los expedientes de ejemplo y fechas coherentes).
+- `npm run test:e2e`: **30/30**.
+- Recorrido completo ensayado en el navegador sobre un build de producción con base nueva (puerto 3300, `.data/guion`):
+  - búsqueda, ficha del permiso ($203,87 para 120 m²), normativa, calculadora ($89,00) y PANGUA IA;
+  - subsanación de `PAN-2026-000002`, solicitud de pago, pago simulado con comprobante, aprobación, emisión de `PGD-…` y verificación pública;
+  - dashboard de `admin@`, Recaudación de `finanzas@` y Auditoría de `auditor@`.
+- Tras los cambios se comprobó: el expediente observado muestra «Faltan 1 documento(s)», un adjunto sembrado se descarga (PDF, 200) y la subida de los planos quita el aviso.
+- No se ensayó en el navegador: la calificación del servicio (revisada en el código: aparece con el trámite finalizado) y el ingreso de Valle Verde (cubierto por las pruebas RLS y E2E).
+
+### Implementado
+- [docs/guion-demostracion.md](docs/guion-demostracion.md): preparación, 11 pasos con qué hacer, qué se ve y qué decir, valores esperados, cierre, preguntas probables y qué hacer si algo falla.
+- [docs/demo/planos-estructurales-ficticios.pdf](docs/demo/planos-estructurales-ficticios.pdf) para subir en vivo.
+- Hallazgos del ensayo, corregidos (ADR-028):
+  - los expedientes de ejemplo tenían 13 requisitos «Sin archivo». Ahora llevan adjuntos ficticios; al observado solo le faltan los planos que pide la observación;
+  - fechas incoherentes («Enviado 28 nov» con «recibido» el 1 dic; observación con la hora actual);
+  - Recaudación mostraba el concepto vacío para Finanzas. La migración 0011 añade `app.concepto_pago` y el contribuyente oculto se muestra como «Reservado».
+- `npm run db:reset` borra también `.data/archivos`.
+
+### Pendiente
+- Ejecutar `npm run db:reset` antes de la presentación para que la base de desarrollo tenga los adjuntos.
+- Los cuadros de confirmación de «Aprobar» y «Emitir» son nativos del navegador (`confirm()`).
+
 ## 2026-12-03 · Normativa de Pangua, segunda entrega: predial, seguridad, Registro y agua
 
 ### Resultados (ejecución real)

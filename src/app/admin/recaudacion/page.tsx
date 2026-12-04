@@ -35,6 +35,7 @@ export default async function Recaudacion({ searchParams }: { searchParams: Prom
         </div>
         <p className="text-sm">{pagos.length} pago(s) · <strong>{formatoUSD(total)}</strong></p>
       </div>
+      <p className="mt-2 text-xs text-noche-600">Si tu rol no puede ver datos de ciudadanos, el contribuyente aparece como «Reservado»: la conciliación se hace con el comprobante y la referencia del pago.</p>
       <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="bg-niebla text-xs uppercase tracking-wide text-noche-600">
@@ -46,7 +47,7 @@ export default async function Recaudacion({ searchParams }: { searchParams: Prom
                 <td className="whitespace-nowrap px-4 py-2">{formatoFecha(p.pagado_at, true)}</td>
                 <td className="px-4 py-2 font-mono text-xs">{p.comprobante}<span className="block text-noche-600">ref. {p.referencia}</span></td>
                 <td className="px-4 py-2">{p.detalle}</td>
-                <td className="px-4 py-2">{p.contribuyente ?? "—"}</td>
+                <td className="px-4 py-2">{p.contribuyente ?? <span className="text-noche-600">Reservado</span>}</td>
                 <td className="px-4 py-2 text-right font-semibold tabular-nums">{formatoUSD(p.monto)}</td>
                 <td className="px-4 py-2">
                   {p.conciliado ? <Badge tono="verde"><CheckCheck aria-hidden="true" className="size-3" /> Conciliado</Badge>

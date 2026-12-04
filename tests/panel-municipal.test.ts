@@ -217,3 +217,38 @@ describe("Visibilidad de pagos para quien tramita", () => {
     expect(propios.rows.every((p) => p.expediente_id === permiso)).toBe(true);
   });
 });
+
+describe("Recaudación: concepto del pago sin abrir el expediente", () => {
+  it("finanzas ve el trámite y el número; otros roles no, y el expediente sigue oculto", async () => {
+    const pago = (await fila<{ id: string; numero: string }>(
+      "select p.id, e.numero from pagos p join expedientes e on e.id = p.expediente_id where e.id = $1", [permiso]));
+    const concepto = await q<{ c: string | null }>(FINANZAS, "select app.concepto_pago($1) c", [pago.id]);
+    expect(concepto.rows[0].c).toBe(`Permiso de construcción (obra mayor, más de 40 m²) · ${pago.numero}`);
+    expect((await q<{ c: string | null }>(CATASTRO, "select app.concepto_pago($1) c", [pago.id])).rows[0].c).toBeNull();
+    expect((await q(FINANZAS, "select id from expedientes where id = $1", [permiso])).rows).toHaveLength(0);
+  });
+});
+
+describe("Expedientes de ejemplo", () => {
+  it("llevan adjuntos ficticios; al observado le falta solo lo que pide la observación", async () => {
+    const docs = (numero: string) => db.query<{ obligatorios: number; adjuntos: number; faltan: string[] }>(
+      `select (select count(*)::int from requisitos r where r.tipo_tramite_id = e.tipo_tramite_id and r.es_documento and r.obligatorio) obligatorios,
+              (select count(*)::int from documentos d where d.expediente_id = e.id) adjuntos,
+              array(select r.descripcion from requisitos r where r.tipo_tramite_id = e.tipo_tramite_id and r.es_documento and r.obligatorio
+                      and not exists (select 1 from documentos d where d.expediente_id = e.id and d.requisito_id = r.id)) faltan
+         from expedientes e where e.numero = $1`, [numero]).then((r) => r.rows[0]);
+    const observado = await docs("PAN-2026-000002");
+    expect(observado.adjuntos).toBe(observado.obligatorios - 1);
+    expect(observado.faltan).toEqual([expect.stringMatching(/^Planos arquitectónicos y estructurales/)]);
+    expect((await docs("PAN-2026-000001")).faltan).toEqual([]);
+  });
+
+  it("las fechas son coherentes: creado antes del envío y envío igual al evento «recibido»", async () => {
+    const r = await fila<{ creado_antes: boolean; envio_igual: boolean }>(
+      `select e.created_at < e.fecha_envio creado_antes,
+              abs(extract(epoch from e.fecha_envio - ev.created_at)) < 1 envio_igual
+         from expedientes e join expediente_eventos ev on ev.expediente_id = e.id and ev.hacia_estado = 'recibido'
+        where e.numero = 'PAN-2026-000002'`);
+    expect(r).toEqual({ creado_antes: true, envio_igual: true });
+  });
+});

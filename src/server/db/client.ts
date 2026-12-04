@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { PGlite } from "@electric-sql/pglite";
+import { almacenamiento } from "@/server/adapters/almacenamiento";
 import { migrar } from "./migrate";
 import { sembrar } from "./seed";
 
@@ -17,7 +18,8 @@ async function iniciar(dataDir?: string, historico = false): Promise<PGlite> {
   await db.waitReady;
   await migrar(db);
   const { rows } = await db.query<{ n: number }>("select count(*)::int as n from public.municipios");
-  if (rows[0].n === 0) await sembrar(db, { historico });
+  // Solo una base en disco escribe los adjuntos ficticios en el almacenamiento privado; en memoria basta con las filas.
+  if (rows[0].n === 0) await sembrar(db, { historico, guardarArchivo: dataDir ? (ruta, b) => almacenamiento().guardar(ruta, b) : undefined });
   return db;
 }
 

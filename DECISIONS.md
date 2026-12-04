@@ -192,3 +192,18 @@ mismo segundo seguía valiendo.
 **Consecuencias.**
 - El desglose es informativo. Los descuentos por pronto pago, los recargos, el interés de mora y las exenciones personales no se aplican al pago simulado.
 - Si el GAD confirma otra lectura de una tabla (por ejemplo, la columna «fracción excedente» del predial rural), basta con cambiar una función y sus pruebas.
+
+## ADR-028 · Expedientes de ejemplo completos y concepto de pago para Finanzas
+**Decisión.**
+- Los expedientes sembrados llevan un PDF ficticio por cada documento obligatorio, guardado en el almacenamiento privado como cualquier adjunto. Al observado (`PAN-2026-000002`) le falta solo el requisito que pide la observación (los planos), que se sube en vivo durante la demostración.
+- Sus fechas son coherentes: creación, envío, observación y avisos coinciden con los eventos del historial.
+- `app.concepto_pago(pago)` (migración 0011, *security definer*) devuelve a quien tiene `finanzas.ver` el nombre del trámite y el número de expediente (o el concepto de la obligación), sin abrir el expediente ni los datos de la persona. Sin ese permiso, Recaudación muestra el contribuyente como «Reservado».
+- `npm run db:reset` borra también `.data/archivos`, que sin la base quedaba huérfano.
+
+**Contexto.**
+- Al ensayar el guion de demostración, el expediente observado mostraba 13 requisitos «Sin archivo» aunque un envío real exige todos (`app.enviar_expediente`). Además decía «Enviado 28 nov» con el evento «recibido» del 1 dic.
+- En Recaudación, la RLS ocultaba a Finanzas los expedientes de otros departamentos, y el concepto de los pagos de trámites salía vacío.
+
+**Consecuencias.**
+- Las bases en memoria de las pruebas crean las filas de los adjuntos sin escribir archivos; solo una base en disco los guarda.
+- Los ~320 expedientes del histórico ficticio siguen sin adjuntos: sirven al dashboard, no al recorrido.

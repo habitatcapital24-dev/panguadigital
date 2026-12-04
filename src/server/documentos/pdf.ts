@@ -202,3 +202,15 @@ export async function pdfReporte(titulo: string, periodo: string, secciones: { t
   pie(pdf.getPage(0), f, `${LEYENDA}. Datos ficticios generados para la demostración.`);
   return pdf.save();
 }
+
+/** Adjunto ficticio que acompaña a los expedientes de ejemplo (no es un documento real del ciudadano). */
+export async function pdfAdjuntoFicticio(requisito: string, expediente: string,
+  nota = "Archivo de relleno creado al sembrar los datos de demostración, para que el expediente se vea completo."): Promise<Uint8Array> {
+  const { pdf, l, f } = await base("Adjunto ficticio", `Expediente de ejemplo ${expediente}`);
+  l.campo("Requisito", requisito);
+  l.campo("Expediente", expediente);
+  l.y -= 6;
+  l.texto(`${nota} No contiene información de ninguna persona ni de ningún predio real.`, 50, 10.5, { color: GRIS });
+  pie(l.page, f, `${LEYENDA}. Datos ficticios generados para la demostración.`);
+  return pdf.save();
+}

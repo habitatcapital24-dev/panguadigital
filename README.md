@@ -21,10 +21,10 @@ migraciones de `supabase/migrations/` y se siembran los datos de demostración. 
 | Comando | Qué hace |
 |---|---|
 | `npm run dev` | Servidor de desarrollo en el puerto 3100 |
-| `npm test` | 104 pruebas Vitest (seguridad RLS, motor de trámites, panel, PDF, notificaciones, IA; Postgres real en memoria) |
+| `npm test` | 123 pruebas Vitest (seguridad RLS, motor de trámites, panel, PDF, notificaciones, IA, cálculos de ordenanzas; Postgres real en memoria) |
 | `npm run typecheck` | Verificación de tipos TypeScript |
 | `npm run build` | Build de producción |
-| `npm run db:reset` | Borra la base local (detén antes el servidor); se resiembra al arrancar |
+| `npm run db:reset` | Borra la base local y sus archivos adjuntos (detén antes el servidor); se resiembra al arrancar |
 
 ## Cuentas de demostración
 
@@ -49,7 +49,9 @@ En desarrollo se siembra además un **histórico ficticio** de ~12 meses (40 ciu
 
 ## Recorrido de demostración (ciclo completo, ~5 min)
 
-1. **Ciudadana** (`ciudadana@`): Mi Pangua → trámite `PAN-2026-000002` (observado) → adjunta y envía la subsanación.
+Para presentarlo al GAD, con qué decir en cada paso, valores esperados y preguntas probables: [docs/guion-demostracion.md](docs/guion-demostracion.md) (~20 min).
+
+1. **Ciudadana** (`ciudadana@`): Mi Pangua → trámite `PAN-2026-000002` (observado) → adjunta los planos que faltan ([docs/demo/planos-estructurales-ficticios.pdf](docs/demo/planos-estructurales-ficticios.pdf)) y envía la subsanación.
 2. **Planificación** (`planificacion@`): Bandeja → `PAN-2026-000002` → revisa documentos → *Solicitar pago*.
 3. **Ciudadana**: paga (simulado) → comprobante con QR.
 4. **Planificación**: *Aprobar* (solo aparece con el pago registrado) → *Emitir documento y archivar*.
@@ -114,6 +116,7 @@ No se ha desplegado públicamente. La guía para Supabase + Vercel se documentar
 | Documento | Contenido |
 |---|---|
 | [docs/arquitectura.md](docs/arquitectura.md) | Diagramas de componentes, secuencia, estados y modelo de datos |
+| [docs/guion-demostracion.md](docs/guion-demostracion.md) | Guion para presentar el prototipo al GAD (~20 min) |
 | [docs/manual-usuario.md](docs/manual-usuario.md) | Manual para la ciudadanía |
 | [docs/manual-administrativo.md](docs/manual-administrativo.md) | Manual para funcionarios (roles, bandeja, configuración) |
 | [docs/despliegue.md](docs/despliegue.md) | Instalación, despliegue demostrativo (Docker) y camino a producción |
